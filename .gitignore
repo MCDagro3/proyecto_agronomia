@@ -199,7 +199,7 @@ cython_debug/
 
 # Jupyter colaborativo (servidor usado por Claude Code vía Jupyter MCP)
 .jupyter/
-.jupyter_ystore.db
+.jupyter_ystore*.db
 
 # Claude Code: configuración local
 .claude/settings.local.json
