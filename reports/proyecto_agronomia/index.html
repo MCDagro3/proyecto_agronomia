@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Storytelling del proyecto de integración y análisis de agricultura, clima y suelo en México, 2003–2025.">
+  <meta name="theme-color" content="#103c33">
+  <title>Sembrar donde florece · Agricultura, clima y suelo en México</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="site-header" id="inicio">
+    <a class="brand" href="#inicio" aria-label="Ir al inicio">
+      <span class="brand-mark" aria-hidden="true">MX</span>
+      <span>
+        <strong>Sembrar donde florece</strong>
+        <small>Proyecto Agronomía</small>
+      </span>
+    </a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      <span></span><span></span><span></span>
+      <span class="sr-only">Abrir navegación</span>
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+      <a href="#fuentes">Fuentes</a>
+      <a href="#pipeline">Descarga</a>
+      <a href="#integracion">Integración</a>
+      <a href="#hallazgos">EDA</a>
+      <a href="#cierre">Conclusiones</a>
+    </nav>
+    <div class="reading-progress" aria-hidden="true"><span></span></div>
+  </header>
+
+  <main id="contenido">
+    <section class="hero section-dark">
+      <div class="hero-copy reveal">
+        <p class="eyebrow">Agricultura mexicana · 2003–2025</p>
+        <h1>Una historia nacional construida desde <em>cada municipio</em></h1>
+        <p class="hero-lede">
+          Integramos producción agrícola, clima y suelo para entender qué se cultiva,
+          dónde persiste, cómo responde a la lluvia y qué territorios concentran las pérdidas.
+          Antes de predecir, hicimos que los datos hablaran con precisión.
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#fuentes">Conocer los datos</a>
+          <a class="button button-ghost" href="#hallazgos">Explorar hallazgos</a>
+        </div>
+      </div>
+      <div class="hero-visual reveal" data-delay="120">
+        <figure class="hero-map">
+          <img src="../figures/zonas_agricolas_inegi.png" alt="Mapa de las zonas agrícolas históricas identificadas por INEGI en México">
+          <figcaption>Zonas agrícolas históricas de INEGI: el territorio donde observamos el clima.</figcaption>
+        </figure>
+        <div class="floating-stat stat-one"><strong>26,054</strong><span>puntos agrícolas</span></div>
+        <div class="floating-stat stat-two"><strong>634</strong><span>celdas climáticas</span></div>
+      </div>
+      <div class="hero-grid" aria-hidden="true"></div>
+    </section>
+
+    <section class="project-scale" aria-label="Escala del proyecto">
+      <article><strong data-count="825089">825,089</strong><span>registros integrados</span></article>
+      <article><strong data-count="23">23</strong><span>años agrícolas</span></article>
+      <article><strong data-count="2452">2,452</strong><span>municipios productores</span></article>
+      <article><strong data-count="385">385</strong><span>cultivos observados</span></article>
+      <article><strong data-count="101">101</strong><span>variables finales</span></article>
+    </section>
+
+    <section class="question section-pad">
+      <div class="section-kicker">La pregunta que organiza el proyecto</div>
+      <blockquote class="reveal">
+        ¿Cómo puede México aumentar su producción agrícola esperada usando mejor la superficie
+        existente, sin ignorar la estabilidad, la experiencia productiva ni las restricciones
+        de cada territorio?
+      </blockquote>
+      <p class="question-note reveal">
+        La distribución agrícola también refleja tradición, infraestructura, riego, mercado y
+        conocimiento local. Por eso el análisis busca evidencia y escenarios, no recetas automáticas.
+      </p>
+    </section>
+
+    <section class="sources section-pad" id="fuentes">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">Trazabilidad desde el origen</p>
+          <h2>Cuatro fuentes, una misma unidad territorial</h2>
+        </div>
+        <p>
+          Cada fuente responde una parte distinta de la historia. Conservamos sus archivos originales,
+          diccionarios y procedencia para poder reconstruir el dataset final.
+        </p>
+      </div>
+
+      <div class="source-grid">
+        <article class="source-card reveal">
+          <div class="source-code">DG</div>
+          <p class="source-type">Producción agrícola</p>
+          <h3>Secretaría de Agricultura · DGSIAP</h3>
+          <p>Registros municipales de siembra, cosecha, siniestros, volumen, rendimiento, precio y valor de producción para 2003–2025.</p>
+          <ul>
+            <li>Unidad: municipio–año–cultivo–ciclo–modalidad</li>
+            <li>23 archivos anuales y diccionario oficial</li>
+          </ul>
+          <a href="https://nube.agricultura.gob.mx/datosAbiertos/Agricola.php" target="_blank" rel="noreferrer">Portal de datos agrícolas</a>
+        </article>
+
+        <article class="source-card reveal" data-delay="80">
+          <div class="source-code">NA</div>
+          <p class="source-type">Clima agrícola</p>
+          <h3>NASA POWER</h3>
+          <p>Temperatura y precipitación diaria de 2002–2025, agregadas por mes y ciclo agrícola sobre celdas que contienen zonas de cultivo.</p>
+          <ul>
+            <li>2002 completa Otoño–Invierno de 2003</li>
+            <li>Descarga por celda, no por cada municipio</li>
+          </ul>
+          <a href="https://power.larc.nasa.gov/" target="_blank" rel="noreferrer">NASA POWER</a>
+        </article>
+
+        <article class="source-card reveal" data-delay="160">
+          <div class="source-code">IN</div>
+          <p class="source-type">Geografía y suelo</p>
+          <h3>INEGI</h3>
+          <p>Geometrías municipales, series históricas de Uso del Suelo y Vegetación y Edafología Serie III a escala 1:250,000.</p>
+          <ul>
+            <li>2,478 municipios en el marco geográfico</li>
+            <li>Grupos, texturas y composición del suelo</li>
+          </ul>
+          <a href="https://www.inegi.org.mx/temas/edafologia/" target="_blank" rel="noreferrer">Información edafológica</a>
+        </article>
+
+        <article class="source-card reveal" data-delay="240">
+          <div class="source-code">MB</div>
+          <p class="source-type">Cobertura agrícola anual</p>
+          <h3>MapBiomas México</h3>
+          <p>Mapas anuales de cobertura y uso del suelo para delimitar máscaras de cultivos anuales, perennes y pastizales.</p>
+          <ul>
+            <li>24 rasters nacionales, 2002–2025</li>
+            <li>La máscara evita describir suelo no agrícola</li>
+          </ul>
+          <a href="https://mexico.mapbiomas.org/" target="_blank" rel="noreferrer">MapBiomas México</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="pipeline section-dark section-pad" id="pipeline">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">Descarga programática</p>
+          <h2>Un pipeline que puede detenerse y continuar</h2>
+        </div>
+        <p>
+          Los módulos de <code>src/datasets</code> centralizan consultas, validaciones, reintentos y rutas.
+          Un archivo válido se reutiliza: no se vuelve a solicitar solo por reiniciar el proceso.
+        </p>
+      </div>
+
+      <div class="pipeline-layout">
+        <div class="pipeline-steps" role="tablist" aria-label="Etapas de descarga">
+          <button class="pipeline-step is-active" role="tab" aria-selected="true" data-pipeline="agricultura">
+            <span>Datos agrícolas</span><small>agricultura.py</small>
+          </button>
+          <button class="pipeline-step" role="tab" aria-selected="false" data-pipeline="geografia">
+            <span>Territorio agrícola</span><small>inegi.py</small>
+          </button>
+          <button class="pipeline-step" role="tab" aria-selected="false" data-pipeline="clima">
+            <span>Clima por celda</span><small>clima_nasa.py</small>
+          </button>
+          <button class="pipeline-step" role="tab" aria-selected="false" data-pipeline="suelo">
+            <span>Suelo y cobertura</span><small>edafologia.py · mapbiomas.py</small>
+          </button>
+        </div>
+
+        <div class="pipeline-panel reveal" id="pipeline-panel" aria-live="polite">
+          <p class="panel-label">Entrada</p>
+          <h3 id="pipeline-title">23 archivos agrícolas anuales</h3>
+          <p id="pipeline-description">La rutina solicita cada año del DGSIAP, conserva el CSV original y omite automáticamente los años ya descargados.</p>
+          <div class="pipeline-flow" id="pipeline-flow">
+            <span>consultar</span><i></i><span>validar</span><i></i><span>guardar raw</span><i></i><span>normalizar</span>
+          </div>
+          <pre><code id="pipeline-code">descargar_datos_agricolas(anios=range(2003, 2026))</code></pre>
+        </div>
+      </div>
+
+      <div class="reproducible-strip reveal">
+        <div><span class="pulse-dot"></span><strong>Reanudable</strong><small>JSON y archivos completos se conservan</small></div>
+        <div><strong>5</strong><small>reintentos máximos para NASA POWER</small></div>
+        <div><strong>1</strong><small>configuración compartida de rutas y años</small></div>
+        <div><code>python src/agro/ingesta.py</code><small>orquesta las fuentes descargables</small></div>
+      </div>
+    </section>
+
+    <section class="integration section-pad" id="integracion">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">Integración espacial y temporal</p>
+          <h2>Del punto agrícola a la historia municipal</h2>
+        </div>
+        <p>
+          La llave común es <code>cvegeo</code>. El ciclo productivo determina qué meses del clima
+          acompañan cada registro; la máscara agrícola determina qué suelo representa su entorno.
+        </p>
+      </div>
+
+      <div class="integration-diagram reveal" aria-label="Diagrama del proceso de integración">
+        <div class="diagram-node"><b>DGSIAP</b><span>producción municipal</span></div>
+        <div class="diagram-operator">+</div>
+        <div class="diagram-node"><b>NASA POWER</b><span>clima de zonas agrícolas</span></div>
+        <div class="diagram-operator">+</div>
+        <div class="diagram-node"><b>INEGI · MapBiomas</b><span>suelo bajo cobertura agrícola</span></div>
+        <div class="diagram-arrow">se integra por municipio, año y ciclo</div>
+        <div class="diagram-result"><strong>825,089</strong><span>registros listos para explorar</span></div>
+      </div>
+
+      <div class="integration-evidence">
+        <figure class="feature-figure reveal">
+          <img loading="lazy" src="../figures/cobertura_anual_dataset.png" alt="Cobertura anual del dataset integrado de 2003 a 2025">
+          <figcaption>
+            <strong>Una línea de tiempo común.</strong>
+            Agricultura, clima y suelo quedan disponibles para los 23 años de estudio.
+          </figcaption>
+        </figure>
+        <div class="method-cards">
+          <article class="reveal"><strong>2,106</strong><span>municipios con puntos agrícolas interiores</span></article>
+          <article class="reveal"><strong>372</strong><span>municipios apoyados por el punto agrícola más cercano</span></article>
+          <article class="reveal"><strong>29</strong><span>porcentajes de grupos de suelo conservan la composición</span></article>
+          <p class="method-note reveal">
+            La aproximación por punto cercano queda identificada para hacer análisis de sensibilidad;
+            cobertura completa no significa incertidumbre idéntica.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="eda-intro section-dark section-pad" id="hallazgos">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">Análisis exploratorio</p>
+          <h2>Primero observar. Después explicar.</h2>
+        </div>
+        <p>
+          El EDA separa escalas incompatibles, recalcula rendimientos, compara ciclos y evita
+          contar repetidamente el mismo clima o suelo por cada cultivo registrado.
+        </p>
+      </div>
+      <div class="eda-principles reveal">
+        <span>Producción solo en toneladas</span>
+        <span>Rendimiento = producción / cosechada</span>
+        <span>Clima por ciclo agrícola</span>
+        <span>Asociación no es causalidad</span>
+      </div>
+    </section>
+
+    <section class="finding section-pad">
+      <div class="finding-copy reveal">
+        <p class="eyebrow">Hallazgo territorial</p>
+        <h2>La producción se concentra, pero la geografía cambia con el ciclo</h2>
+        <p>
+          Entre los registros expresados en toneladas, Jalisco reúne 12.72% y Veracruz 12.13%
+          de la producción acumulada de 2003–2025. El mapa anual resume el cultivo predominante,
+          pero el mapa por ciclo revela que no se siembra lo mismo en Otoño–Invierno,
+          Primavera–Verano y Perennes.
+        </p>
+        <div class="mini-stats">
+          <span><strong>Jalisco</strong>12.72%</span>
+          <span><strong>Veracruz</strong>12.13%</span>
+        </div>
+      </div>
+      <figure class="finding-figure reveal" data-delay="100">
+        <img loading="lazy" src="../figures/produccion_estados_municipios_2003_2025.png" alt="Estados y municipios con mayor producción agrícola acumulada de 2003 a 2025">
+        <figcaption>Producción acumulada; se excluyen registros con unidades distintas de tonelada.</figcaption>
+      </figure>
+    </section>
+
+    <section class="motion-gallery section-pad">
+      <div class="gallery-heading reveal">
+        <div>
+          <p class="eyebrow">El territorio en movimiento</p>
+          <h2>Tres lentes para mirar 23 años</h2>
+        </div>
+        <div class="gallery-tabs" role="tablist" aria-label="Seleccionar animación">
+          <button class="is-active" role="tab" aria-selected="true" data-gallery="anual">Cultivos por año</button>
+          <button role="tab" aria-selected="false" data-gallery="ciclos">Cultivos por ciclo</button>
+          <button role="tab" aria-selected="false" data-gallery="clima">Clima mensual</button>
+        </div>
+      </div>
+      <figure class="motion-stage reveal">
+        <img id="motion-image" src="../figures/cultivos_anual_2003_2025.gif" alt="Animación del cultivo predominante por municipio y año">
+        <figcaption id="motion-caption">El cultivo con mayor superficie cosechada en cada municipio cambia a través de los años.</figcaption>
+      </figure>
+    </section>
+
+    <section class="finding finding-reverse section-pad">
+      <div class="finding-copy reveal">
+        <p class="eyebrow">Persistencia y transformación</p>
+        <h2>Tradición agrícola y cambios de largo plazo conviven</h2>
+        <p>
+          Las especializaciones persistentes son cultivos presentes durante al menos 15 años y con
+          una participación alta en la superficie cosechada municipal. En paralelo, la comparación
+          entre los promedios 2003–2007 y 2021–2025 muestra productos en expansión y otros que han
+          perdido superficie o volumen.
+        </p>
+        <p class="callout">Persistencia no equivale automáticamente a eficiencia: también puede reflejar conocimiento local, mercado o infraestructura.</p>
+      </div>
+      <div class="stacked-figures reveal" data-delay="100">
+        <figure>
+          <img loading="lazy" src="../figures/especializaciones_persistentes.png" alt="Especializaciones agrícolas persistentes por municipio y cultivo">
+          <figcaption>Cultivos con presencia histórica y peso territorial.</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="../figures/cultivos_cambios_relativos_quinquenios.png" alt="Cultivos con mayores aumentos y reducciones entre quinquenios">
+          <figcaption>Cambio relativo entre los quinquenios inicial y final.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="losses section-pad">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">Pérdidas y lluvia</p>
+          <h2>La sequía golpea distinto al temporal y al riego</h2>
+        </div>
+        <p>
+          La tasa acumulada de siniestro es 6.27% en temporal y 1.59% en riego. Cuando la lluvia del
+          ciclo cae más de 20% respecto a la historia del municipio, el temporal alcanza 15.10%.
+        </p>
+      </div>
+      <div class="loss-dashboard">
+        <div class="loss-metrics reveal">
+          <article><span>Temporal · todos los años</span><strong>6.27%</strong><small>superficie siniestrada / sembrada</small></article>
+          <article><span>Riego · todos los años</span><strong>1.59%</strong><small>superficie siniestrada / sembrada</small></article>
+          <article class="danger"><span>Temporal · ciclos secos</span><strong>15.10%</strong><small>precipitación inferior a −20%</small></article>
+          <article><span>Riego · ciclos secos</span><strong>2.70%</strong><small>la infraestructura amortigua, no elimina</small></article>
+        </div>
+        <figure class="reveal" data-delay="100">
+          <img loading="lazy" src="../figures/siniestros_regimen_lluvia_modalidad.png" alt="Tasa de siniestro según régimen de lluvia y modalidad de producción">
+          <figcaption>Comparación dentro de la historia climática de cada municipio y ciclo.</figcaption>
+        </figure>
+      </div>
+      <figure class="wide-figure reveal">
+        <img loading="lazy" src="../figures/municipios_superficie_tasa_siniestro.png" alt="Municipios con mayor superficie siniestrada y mayor tasa de siniestro">
+        <figcaption>
+          Volumen y tasa responden preguntas distintas: los municipios extensos dominan las hectáreas
+          perdidas; la tasa detecta territorios pequeños con exposición proporcionalmente mayor.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="climate-soil section-dark section-pad">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">Clima y suelo</p>
+          <h2>No existe un único ambiente agrícola mexicano</h2>
+        </div>
+        <p>
+          La temperatura es bimodal entre altiplano templado y regiones cálidas costeras. La lluvia
+          se concentra en verano, mientras que el suelo cambia en composición y textura según la máscara agrícola.
+        </p>
+      </div>
+      <div class="evidence-tabs" role="tablist" aria-label="Evidencia de clima y suelo">
+        <button class="is-active" role="tab" aria-selected="true" data-evidence="temperatura">Temperatura mensual</button>
+        <button role="tab" aria-selected="false" data-evidence="precipitacion">Precipitación mensual</button>
+        <button role="tab" aria-selected="false" data-evidence="suelo">Grupos de suelo</button>
+        <button role="tab" aria-selected="false" data-evidence="composicion">Composición por máscara</button>
+      </div>
+      <figure class="evidence-stage reveal">
+        <img id="evidence-image" loading="lazy" src="../figures/eda_inicial_box_temperatura_mensual.png" alt="Distribución mensual de temperatura en municipios agrícolas">
+        <figcaption id="evidence-caption">La estacionalidad térmica se observa sin repetir el clima por cada cultivo registrado.</figcaption>
+      </figure>
+    </section>
+
+    <section class="interactive-eda section-pad">
+      <div class="interactive-copy reveal">
+        <p class="eyebrow">Exploración por cultivo</p>
+        <h2>¿Dónde se siembra y dónde rinde mejor?</h2>
+        <p>
+          El explorador interactivo compara la distribución completa del cultivo con su cuartil
+          superior de rendimiento. Permite recorrer condiciones observadas de temperatura,
+          precipitación y suelo sin convertirlas en una recomendación causal.
+        </p>
+        <a class="button button-dark" href="../figures/eda_condiciones_cultivo.html" target="_blank">Abrir explorador interactivo</a>
+      </div>
+      <figure class="interactive-preview reveal" data-delay="100">
+        <img loading="lazy" src="../figures/mapa_estabilidad_rendimiento_maiz.png" alt="Mapa de estabilidad histórica del rendimiento de maíz por municipio">
+        <figcaption>Ejemplo: presencia y estabilidad histórica municipal del maíz.</figcaption>
+      </figure>
+    </section>
+
+    <section class="answers section-pad" id="cierre">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">Lo que aprendimos</p>
+          <h2>Tres caminos antes de sembrar más territorio</h2>
+        </div>
+        <p>La evidencia exploratoria organiza las oportunidades, pero también muestra sus límites.</p>
+      </div>
+      <div class="answer-grid">
+        <article class="reveal">
+          <span class="answer-index">A</span>
+          <h3>Proteger lo que ya funciona</h3>
+          <p>Reconocer especializaciones persistentes, rendimientos altos y estabilidad histórica antes de proponer cualquier cambio.</p>
+        </article>
+        <article class="reveal" data-delay="80">
+          <span class="answer-index">B</span>
+          <h3>Reducir pérdidas</h3>
+          <p>Priorizar municipios donde la superficie siniestrada es recurrente y donde el temporal muestra mayor sensibilidad a ciclos secos.</p>
+        </article>
+        <article class="reveal" data-delay="160">
+          <span class="answer-index">C</span>
+          <h3>Cerrar brechas comparables</h3>
+          <p>Comparar el mismo cultivo, ciclo y modalidad. Cerrar contablemente la mitad de las brechas observadas equivale a 5.16% adicional en registros comparables.</p>
+        </article>
+      </div>
+      <div class="limits reveal">
+        <strong>Lo que los datos todavía no contienen</strong>
+        <p>Costos, disponibilidad real de agua, fertilización, semillas, maquinaria, infraestructura, demanda, tenencia de la tierra y decisiones de los productores.</p>
+      </div>
+    </section>
+
+    <aside class="model-coda section-pad" aria-labelledby="model-title">
+      <div class="model-badge">Fun fact · lo que sigue</div>
+      <div class="model-copy reveal">
+        <h2 id="model-title">¿Y si usamos la base para simular intercambios?</h2>
+        <p>
+          Como cierre experimental, entrenamos modelos de rendimiento y permitimos intercambios
+          parciales únicamente entre cultivos con cobertura y validación suficientes. El escenario
+          intermedio conserva la superficie de cada municipio–ciclo–modalidad y estima una ganancia de 6.48%.
+        </p>
+        <p class="model-warning">Es potencial predictivo, no una instrucción de reconversión: faltan costos, demanda, agua e incertidumbre operacional.</p>
+      </div>
+      <figure class="reveal" data-delay="100">
+        <img loading="lazy" src="../figures/redistribucion_cultivos_original_vs_intermedio.png" alt="Comparación de la distribución original y un escenario intermedio de redistribución de cultivos">
+        <figcaption>Una posibilidad para investigar después de comprender la base.</figcaption>
+      </figure>
+    </aside>
+
+    <section class="final-message section-dark section-pad">
+      <p class="eyebrow">Mensaje final</p>
+      <h2>Una buena recomendación agrícola comienza con una buena integración de datos.</h2>
+      <p>
+        Este proyecto no busca decirle a cada municipio qué sembrar. Construye una base reproducible
+        para reconocer fortalezas, pérdidas y preguntas que merecen validarse con productores y especialistas.
+      </p>
+      <a class="button button-primary" href="#inicio">Volver al inicio</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <strong>Proyecto Agronomía</strong>
+      <span>Agricultura, clima y suelo de México · 2003–2025</span>
+    </div>
+    <p>Storytelling elaborado a partir de las notebooks ejecutadas y las figuras reproducibles del proyecto.</p>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox">
+    <button type="button" class="lightbox-close" aria-label="Cerrar imagen">Cerrar</button>
+    <img alt="">
+    <p></p>
+  </dialog>
+</body>
+</html>
