@@ -281,6 +281,25 @@ def descargar_archivo_inegi(
     raise RuntimeError(f"No se pudo descargar {url}")
 
 
+def extraer_zip_inegi(ruta_zip: Path, destino: Path) -> Path:
+    """Extrae un ZIP de INEGI sin permitir rutas fuera del directorio destino."""
+    ruta_zip = Path(ruta_zip)
+    destino = Path(destino)
+    if not zipfile.is_zipfile(ruta_zip):
+        raise ValueError(f"El archivo no es un ZIP válido: {ruta_zip}")
+    destino.mkdir(parents=True, exist_ok=True)
+    raiz = destino.resolve()
+    with zipfile.ZipFile(ruta_zip) as comprimido:
+        for miembro in comprimido.infolist():
+            ruta_miembro = (destino / miembro.filename).resolve()
+            if ruta_miembro != raiz and raiz not in ruta_miembro.parents:
+                raise ValueError(
+                    f"Ruta insegura dentro de {ruta_zip.name}: {miembro.filename}"
+                )
+        comprimido.extractall(destino)
+    return destino
+
+
 def descargar_series_uso_suelo(
     series: tuple[str, ...] = SERIES_USO_SUELO,
     directorio: Path = INEGI_USV_RAW_DIR,
@@ -304,7 +323,9 @@ def descargar_series_uso_suelo(
         rutas[serie] = ruta
         if extraer:
             destino_extraccion = ruta.with_suffix("")
-            destino_extraccion.mkdir(parents=True, exist_ok=True)
-            with zipfile.ZipFile(ruta) as comprimido:
-                comprimido.extractall(destino_extraccion)
+            if any(destino_extraccion.rglob("*.shp")):
+                logger.info(f"Serie {serie}: los SHP ya fueron extraídos.")
+            else:
+                extraer_zip_inegi(ruta, destino_extraccion)
+                logger.success(f"Serie {serie}: extraída en {destino_extraccion}.")
     return rutas

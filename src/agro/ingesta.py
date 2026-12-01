@@ -1,4 +1,6 @@
-# Ingesta de Datos
+"""Descarga reproducible de las fuentes externas del proyecto."""
+
+import geopandas as gpd
 
 from proyecto_agronomia.config import (
     AGRICULTURA_RAW_DIR,
@@ -6,99 +8,88 @@ from proyecto_agronomia.config import (
     ANIOS_MAPBIOMAS,
     ANIO_FINAL,
     ANIO_INICIAL,
+    INEGI_ZONAS_AGRICOLAS_PATH,
     MAPBIOMAS_RAW_DIR,
 )
-from datasets.agricultura import descargar_datos_agricolas, descargar_diccionario_agricola
+from datasets.agricultura import (
+    descargar_datos_agricolas,
+    descargar_diccionario_agricola,
+)
+from datasets.clima_nasa import descargar_clima_nasa_celdas_mensual
+from datasets.edafologia import descargar_edafologia_inegi
+from datasets.inegi import descargar_series_uso_suelo
 from datasets.mapbiomas import (
     CLAVE_NACIONAL,
     descargar_mapbiomas,
     listar_rasters_mapbiomas,
 )
-from processing.integracion_climatica import puntos_representativos_municipales
-from datasets.inegi import obtener_municipios_inegi
-from datasets.clima_nasa import descargar_clima_nasa_mensual_por_celdas
-from datasets.edafologia import descargar_edafologia_inegi
+from processing.zonas_agricolas_inegi import (
+    construir_zonas_agricolas_inegi,
+    preparar_puntos_clima_nasa,
+)
 
 
 if __name__ == "__main__":
-    # DGSIAP: La Historia
-    print("Descargando los Datos del DGSIAP")
-    ## Conjuntos de Datos
+    # DGSIAP: producción agrícola.
+    print("Descargando los datos del DGSIAP")
     archivos_agricolas = descargar_datos_agricolas(ANIOS)
-    print(" - Conjunto de Datos")
-    print(f"Archivos disponibles: {len(archivos_agricolas)}")
-
+    print(f"Archivos agrícolas disponibles: {len(archivos_agricolas)}")
     for anio in ANIOS:
         if not (AGRICULTURA_RAW_DIR / f"agricola_{anio}.csv").exists():
-            print(f"Falta agricola_{anio}.csv")
+            raise FileNotFoundError(f"Falta agricola_{anio}.csv")
 
-    ## Diccionario de Datos
-    print(" - Diccionario de Datos")
     ruta_diccionario = descargar_diccionario_agricola()
+    print(f"Diccionario agrícola: {ruta_diccionario}")
 
-    print(f"Diccionario disponible en: {ruta_diccionario}")
-
-    # NASA POWER: El Clima
-    print("Descarga DGSIAP Completada. Empezamos con los datos climaticos de NASA POWER")
-    ## Parte 1. Los puntos de interés
-    print("Preliminar: Obtener los puntos de interés")
-    gdf_municipios_inegi = obtener_municipios_inegi()
-    df_puntos_nasa = puntos_representativos_municipales(gdf_municipios_inegi)
-
-    df_municipios_nasa = (
-        df_puntos_nasa[["cvegeo", "nomgeo", "latitud", "longitud"]]
-        .rename(
-            columns={
-                "nomgeo": "Nommunicipio",
-                "latitud": "Latitud",
-                "longitud": "Longitud",
-            }
-        )
-        .sort_values("cvegeo")
-        .reset_index(drop=True)
-    )
-    df_municipios_nasa["cvegeo"] = df_municipios_nasa["cvegeo"].astype("string").str.zfill(5)
-
-    assert df_municipios_nasa["cvegeo"].is_unique
-    assert df_municipios_nasa[["Latitud", "Longitud"]].notna().all().all()
-    print(f"Municipios preparados: {len(df_municipios_nasa):,}")
-
-    ## Parte 2. La descarga.
-    print("Descargar la información climatica en los puntos seleccionados")
-    EJECUTAR_AGREGACION_MENSUAL = True
-
-    if EJECUTAR_AGREGACION_MENSUAL:
-        df_clima_mensual = descargar_clima_nasa_mensual_por_celdas(
-            municipios=df_municipios_nasa,
-            inicio=ANIO_INICIAL,
-            fin=ANIO_FINAL,
-        )
-        print(f"Registros generados: {len(df_clima_mensual):,}")
-    else:
-        print("Descarga omitida; se utilizará el CSV existente.")
-
-
-    # INEGI Edafología.
-    print("Información de NASA POWER Descargada. Concluimos con los datos del suelo.")
+    # Edafología INEGI.
+    print("Descargando edafología de INEGI")
     ruta_edafologia = descargar_edafologia_inegi()
+    print(f"Directorio edafológico: {ruta_edafologia}")
 
-    print(
-        f"Directorio de datos edafológicos: "
-        f"{ruta_edafologia}"
-    )
-
-    # MapBiomas: cobertura y uso del suelo.
-    # Incluye 2002 porque la máscara agrícola del año t utiliza t-1, t y t+1.
-    print("Información edafológica descargada. Concluimos con MapBiomas.")
+    # MapBiomas. Incluye 2002 porque la máscara del año t usa t-1, t y t+1.
+    print("Descargando MapBiomas")
     descargar_mapbiomas(anios=ANIOS_MAPBIOMAS)
     rasters_mapbiomas = listar_rasters_mapbiomas(
         directorio=MAPBIOMAS_RAW_DIR,
         anios=ANIOS_MAPBIOMAS,
     )[CLAVE_NACIONAL]
-
     assert set(rasters_mapbiomas) == set(ANIOS_MAPBIOMAS)
     print(
         "MapBiomas completado: "
         f"{len(rasters_mapbiomas)} rasters nacionales "
         f"({min(rasters_mapbiomas)}-{max(rasters_mapbiomas)})."
+    )
+
+    # INEGI: cartas históricas de Uso del Suelo y Vegetación.
+    print("Descargando las series históricas de Uso del Suelo y Vegetación")
+    series_usv = ("III", "IV", "V", "VI", "VII")
+    archivos_usv = descargar_series_uso_suelo(series=series_usv, extraer=True)
+    faltantes_usv = set(series_usv) - set(archivos_usv)
+    if faltantes_usv:
+        raise RuntimeError(
+            f"No se localizaron las series INEGI: {sorted(faltantes_usv)}"
+        )
+    print(f"Uso del suelo INEGI: {len(archivos_usv)} series disponibles.")
+
+    # NASA POWER: una serie mensual por celda de los puntos agrícolas INEGI.
+    print("Preparando los puntos agrícolas INEGI para NASA POWER")
+    if INEGI_ZONAS_AGRICOLAS_PATH.exists():
+        zonas_agricolas = gpd.read_parquet(INEGI_ZONAS_AGRICOLAS_PATH)
+        print(f"Catálogo de puntos reutilizado: {len(zonas_agricolas):,}")
+    else:
+        zonas_agricolas, _ = construir_zonas_agricolas_inegi(series=series_usv)
+        print(f"Catálogo de puntos generado: {len(zonas_agricolas):,}")
+
+    puntos_nasa = preparar_puntos_clima_nasa(zonas_agricolas)
+    mapeo_puntos, clima_celdas = descargar_clima_nasa_celdas_mensual(
+        puntos=puntos_nasa,
+        inicio=ANIO_INICIAL - 1,
+        fin=ANIO_FINAL,
+        columna_id="punto_id",
+    )
+    print(
+        "NASA POWER completado: "
+        f"{len(mapeo_puntos):,} puntos, "
+        f"{mapeo_puntos['nasa_celda_id'].nunique():,} celdas y "
+        f"{len(clima_celdas):,} registros mensuales."
     )

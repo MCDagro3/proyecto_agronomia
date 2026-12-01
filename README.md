@@ -150,7 +150,7 @@ de conexión, límites de solicitudes y respuestas HTTP recuperables.
 
 ### Dataset climático mensual
 
-Los datos diarios se agregan por municipio, año y mes. Para cada mes se
+Los datos diarios se agregan por celda NASA POWER, año y mes. Para cada mes se
 calcula:
 
 ```text
@@ -165,20 +165,18 @@ esperados del mes. También se conservan `dias_esperados`,
 El producto climático analítico base es:
 
 ```text
-data/processed/clima_nasa/clima_municipal_mensual_2002_2025.csv
+data/processed/clima_nasa/zonas_agricolas_inegi/clima_celdas_mensual_2002_2025.parquet
 ```
 
 Su llave única es:
 
 ```text
-cvegeo + anio + mes
+nasa_celda_id + anio + mes
 ```
 
-El archivo contiene **713,664 registros**:
-
-```text
-2,478 municipios × 24 años × 12 meses
-```
+El número de registros depende de las celdas NASA ocupadas por los puntos
+agrícolas: `celdas × 24 años × 12 meses`. El mapeo
+`punto_id → nasa_celda_id` se conserva por separado para evitar duplicación.
 
 El dataset mensual se mantiene independiente porque permite construir sin una
 nueva descarga:
@@ -196,11 +194,11 @@ el archivo mensual es la fuente climática procesada de mayor granularidad.
 ### Ejecución del flujo climático
 
 1. Abrir `notebooks/descarga_clima_nasa.ipynb`.
-2. Preparar los puntos representativos municipales de INEGI.
-3. Ejecutar la agregación con `EJECUTAR_AGREGACION_MENSUAL = True`.
-4. Validar las 12 observaciones mensuales por municipio y año.
-5. Cambiar la bandera a `False` después de generar el CSV.
-6. Ejecutar `notebooks/integracion_agricultura_clima.ipynb`.
+2. Haber generado los puntos con `preparacion_zonas_agricolas_inegi.ipynb`.
+3. Ejecutar o reanudar con `EJECUTAR_DESCARGA_CLIMA = True`.
+4. Validar las 12 observaciones mensuales por celda y año.
+5. Cambiar la bandera a `False` cuando solo se quieran cargar los Parquet.
+6. Ejecutar `notebooks/integracion_datasets.ipynb`.
 
 La integración no une directamente las 12 filas mensuales con cada registro
 agrícola, porque eso multiplicaría las observaciones. Primero transforma los
@@ -234,6 +232,54 @@ Se identificaron:
 La adquisición climática se realizó para los **2,478 municipios** disponibles
 en la capa nacional. La integración agrícola utiliza el subconjunto de claves
 municipales presente en los registros de producción.
+
+---
+
+## Zonas agrícolas históricas — INEGI
+
+Como fuente complementaria, el proyecto procesa las series nacionales de Uso
+del Suelo y Vegetación de INEGI. Los polígonos y puntos clasificados como
+agrícolas se normalizan, reproyectan a un CRS métrico y se convierten en un
+catálogo trazable de puntos representativos separados por al menos 9 km.
+
+La descarga se reutiliza desde `src/datasets/inegi.py` y el procesamiento
+espacial se encuentra en:
+
+```text
+src/processing/zonas_agricolas_inegi.py
+```
+
+La ejecución y auditoría se realizan en:
+
+```text
+notebooks/preparacion_zonas_agricolas_inegi.ipynb
+```
+
+El producto principal es:
+
+```text
+data/interim/inegi/uso_suelo_vegetacion/zonas_agricolas_inegi.parquet
+```
+
+Esta capa no sustituye MapBiomas: funciona como evidencia cartográfica
+independiente para auditar la coincidencia espacial de sus clases agrícolas.
+
+Los puntos también pueden utilizarse como malla climática agrícola mediante:
+
+```text
+notebooks/descarga_clima_nasa.ipynb
+```
+
+Para evitar duplicar el mismo clima en puntos cercanos, se generan dos tablas
+normalizadas:
+
+```text
+data/interim/inegi/uso_suelo_vegetacion/puntos_inegi_celdas_nasa.parquet
+data/processed/clima_nasa/zonas_agricolas_inegi/clima_celdas_mensual_2002_2025.parquet
+```
+
+La primera relaciona cada `punto_id` con una celda NASA POWER; la segunda
+contiene temperatura y precipitación mensual por celda, año y mes.
 
 ---
 
@@ -391,7 +437,8 @@ Entre las notebooks de adquisición se encuentran:
 ```text
 notebooks/
 ├── descarga_agricola.ipynb
-└── descarga_clima_nasa.ipynb
+├── descarga_clima_nasa.ipynb
+└── preparacion_zonas_agricolas_inegi.ipynb
 ```
 
 `descarga_agricola.ipynb` documenta:
@@ -411,9 +458,9 @@ Validación
 `descarga_clima_nasa.ipynb` documenta:
 
 ```text
-Municipios de INEGI
+Zonas agrícolas históricas de INEGI
         ↓
-Puntos representativos
+Puntos agrícolas
         ↓
 Agrupación por celda NASA POWER
         ↓
@@ -515,7 +562,7 @@ posibles problemas de fuga de información.
 │   │   ├── agricultura_features.csv
 │   │   ├── agricultura_clima_2003_2025.csv
 │   │   └── clima_nasa/
-│   │       └── clima_municipal_mensual_2002_2025.csv
+│   │       └── zonas_agricolas_inegi/clima_celdas_mensual_2002_2025.parquet
 │   │
 │   └── raw/                <- Original immutable data
 │       ├── agricultura/

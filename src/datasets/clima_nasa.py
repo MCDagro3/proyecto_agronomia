@@ -5,7 +5,9 @@ Salida: CSV municipal anual con precipitación y temperatura.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 import logging
+import json
 import random
 import time
 from pathlib import Path
@@ -26,6 +28,8 @@ from proyecto_agronomia.config import (
     NASA_POWER_RAW_DIR,
     NASA_POWER_TIMEOUT,
     NASA_POWER_URL,
+    NASA_POWER_ZONAS_INEGI_DIR,
+    INEGI_PUNTOS_CELDAS_NASA_PATH,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -618,3 +622,171 @@ def descargar_clima_nasa_mensual_por_celdas(
         pausa=pausa,
         frecuencia="meses",
     )
+
+
+def asignar_celdas_nasa_power(
+    puntos: pd.DataFrame,
+    columna_id: str = "punto_id",
+    resolucion_latitud: float = 0.5,
+    resolucion_longitud: float = 0.625,
+) -> pd.DataFrame:
+    """Asigna puntos arbitrarios a la cuadrícula meteorológica de NASA POWER."""
+    requeridas = {columna_id, "Latitud", "Longitud"}
+    faltantes = requeridas - set(puntos.columns)
+    if faltantes:
+        raise ValueError(f"Faltan columnas para asignar celdas NASA: {sorted(faltantes)}")
+    if resolucion_latitud <= 0 or resolucion_longitud <= 0:
+        raise ValueError("Las resoluciones de NASA POWER deben ser positivas.")
+    resultado = puntos.copy()
+    resultado[columna_id] = resultado[columna_id].astype("string")
+    if resultado[columna_id].isna().any() or resultado[columna_id].duplicated().any():
+        raise ValueError(f"{columna_id} debe ser único y no nulo.")
+    resultado[["Latitud", "Longitud"]] = resultado[["Latitud", "Longitud"]].apply(
+        pd.to_numeric, errors="coerce"
+    )
+    if resultado[["Latitud", "Longitud"]].isna().any().any():
+        raise ValueError("Hay coordenadas faltantes o no numéricas.")
+    if not resultado["Latitud"].between(-90, 90).all():
+        raise ValueError("Hay latitudes fuera de [-90, 90].")
+    if not resultado["Longitud"].between(-180, 180).all():
+        raise ValueError("Hay longitudes fuera de [-180, 180].")
+    resultado["indice_celda_lat"] = np.rint(
+        resultado["Latitud"] / resolucion_latitud
+    ).astype("int32")
+    resultado["indice_celda_lon"] = np.rint(
+        resultado["Longitud"] / resolucion_longitud
+    ).astype("int32")
+    resultado["celda_lat"] = resultado["indice_celda_lat"] * resolucion_latitud
+    resultado["celda_lon"] = resultado["indice_celda_lon"] * resolucion_longitud
+    resultado["nasa_celda_id"] = (
+        "lat" + resultado["indice_celda_lat"].astype("string")
+        + "_lon" + resultado["indice_celda_lon"].astype("string")
+    )
+    return resultado
+
+
+def _rangos_cache_nasa(inicio: int, fin: int) -> list[tuple[int, int]]:
+    """Divide el periodo para reutilizar la caché municipal histórica existente."""
+    if inicio > fin:
+        raise ValueError("El año inicial no puede ser mayor que el año final.")
+    cortes = ((inicio, min(fin, 2002)), (max(inicio, 2003), min(fin, 2022)),
+              (max(inicio, 2023), fin))
+    return [(desde, hasta) for desde, hasta in cortes if desde <= hasta]
+
+
+def _combinar_respuestas_nasa(fragmentos: Iterable[dict]) -> dict:
+    parametros = {variable: {} for variable in PARAMETROS}
+    for fragmento in fragmentos:
+        valores = fragmento.get("properties", {}).get("parameter", {})
+        for variable in PARAMETROS:
+            if variable not in valores:
+                raise ValueError(f"Falta {variable} en un fragmento NASA POWER.")
+            parametros[variable].update(valores[variable])
+    return {"properties": {"parameter": parametros}}
+
+
+def descargar_clima_nasa_celdas_mensual(
+    puntos: pd.DataFrame,
+    inicio: int = NASA_POWER_ANIO_INICIAL - 1,
+    fin: int = NASA_POWER_ANIO_FINAL,
+    columna_id: str = "punto_id",
+    pausa: float = NASA_POWER_PAUSA,
+    ruta_mapeo: Path = INEGI_PUNTOS_CELDAS_NASA_PATH,
+    directorio_salida: Path = NASA_POWER_ZONAS_INEGI_DIR,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Descarga clima mensual por celda y guarda el mapeo punto→celda.
+
+    La salida climática contiene una sola serie por celda NASA. Esto evita
+    replicar 288 meses para cada punto INEGI y permite unirlos bajo demanda.
+    """
+    if pausa < 0:
+        raise ValueError("La pausa no puede ser negativa.")
+    mapeo = asignar_celdas_nasa_power(puntos, columna_id=columna_id)
+    ruta_mapeo = Path(ruta_mapeo)
+    ruta_mapeo.parent.mkdir(parents=True, exist_ok=True)
+    mapeo.to_parquet(ruta_mapeo, index=False)
+
+    celdas = (
+        mapeo[[
+            "nasa_celda_id", "indice_celda_lat", "indice_celda_lon",
+            "celda_lat", "celda_lon",
+        ]]
+        .drop_duplicates("nasa_celda_id")
+        .sort_values("nasa_celda_id")
+        .reset_index(drop=True)
+    )
+    NASA_POWER_RAW_DIR.mkdir(parents=True, exist_ok=True)
+    directorio_salida = Path(directorio_salida)
+    directorio_salida.mkdir(parents=True, exist_ok=True)
+    tablas: list[pd.DataFrame] = []
+    rangos = _rangos_cache_nasa(inicio, fin)
+    LOGGER.info(
+        "NASA POWER agrícola %s-%s: %s puntos agrupados en %s celdas",
+        inicio, fin, len(mapeo), len(celdas),
+    )
+    with requests.Session() as sesion:
+        for numero, celda in enumerate(celdas.itertuples(index=False), 1):
+            fragmentos = []
+            for desde, hasta in rangos:
+                ruta_json = NASA_POWER_RAW_DIR / (
+                    f"nasa_celda_lat{celda.indice_celda_lat}_"
+                    f"lon{celda.indice_celda_lon}_{desde}_{hasta}.json"
+                )
+                if ruta_json.exists():
+                    with ruta_json.open("r", encoding="utf-8") as archivo:
+                        datos = json.load(archivo)
+                else:
+                    datos = consultar_nasa_power(
+                        float(celda.celda_lat), float(celda.celda_lon),
+                        desde, hasta, sesion,
+                    )
+                    temporal = ruta_json.with_suffix(".tmp")
+                    with temporal.open("w", encoding="utf-8") as archivo:
+                        json.dump(datos, archivo)
+                    temporal.replace(ruta_json)
+                    time.sleep(pausa)
+                fragmentos.append(datos)
+
+            datos_celda = _combinar_respuestas_nasa(fragmentos)
+            tabla = resumir_nasa_power_mensual(
+                datos_celda, "00000", inicio, fin
+            ).drop(columns="cvegeo")
+            tabla.insert(0, "nasa_celda_id", celda.nasa_celda_id)
+            tabla["celda_lat"] = float(celda.celda_lat)
+            tabla["celda_lon"] = float(celda.celda_lon)
+            tablas.append(tabla)
+            if numero % 25 == 0 or numero == len(celdas):
+                LOGGER.info("Procesadas %s/%s celdas agrícolas", numero, len(celdas))
+
+    clima = pd.concat(tablas, ignore_index=True) if tablas else pd.DataFrame()
+    if clima.empty:
+        raise ValueError("No se generaron registros climáticos por celda.")
+    claves = ["nasa_celda_id", "anio", "mes"]
+    clima = clima.sort_values(claves).reset_index(drop=True)
+    if clima.duplicated(claves).any():
+        raise ValueError("Se generaron claves celda-año-mes duplicadas.")
+    ruta_clima = directorio_salida / f"clima_celdas_mensual_{inicio}_{fin}.parquet"
+    clima.to_parquet(ruta_clima, index=False)
+    LOGGER.info("Mapeo guardado: %s", ruta_mapeo)
+    LOGGER.info("Clima por celda guardado: %s", ruta_clima)
+    return mapeo, clima
+
+
+def materializar_clima_por_punto(
+    mapeo: pd.DataFrame,
+    clima_celdas: pd.DataFrame,
+    columna_id: str = "punto_id",
+) -> pd.DataFrame:
+    """Replica el clima por punto solo cuando un consumidor lo necesita."""
+    if columna_id not in mapeo or "nasa_celda_id" not in mapeo:
+        raise KeyError(f"El mapeo requiere {columna_id} y nasa_celda_id.")
+    claves_clima = {"nasa_celda_id", "anio", "mes"}
+    faltantes = claves_clima - set(clima_celdas.columns)
+    if faltantes:
+        raise KeyError(f"Faltan columnas climáticas: {sorted(faltantes)}")
+    if clima_celdas.duplicated(["nasa_celda_id", "anio", "mes"]).any():
+        raise ValueError("El clima por celda contiene claves duplicadas.")
+    resultado = mapeo.merge(
+        clima_celdas, on="nasa_celda_id", how="left", validate="many_to_many"
+    )
+    return resultado.sort_values([columna_id, "anio", "mes"]).reset_index(drop=True)

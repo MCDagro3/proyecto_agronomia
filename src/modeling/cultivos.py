@@ -21,14 +21,24 @@ VARIABLES_HISTORICAS = [
     "rendimiento_hist_cv",
 ]
 
+CODIGOS_SUELO = [
+    "AC", "AL", "AN", "AR", "AT", "CH", "CL", "CM", "DU", "FL",
+    "GL", "GY", "HS", "KS", "LP", "LV", "LX", "NT", "PH", "PL",
+    "PT", "RG", "SA", "SC", "SN", "ST", "TC", "UM", "VR",
+]
+VARIABLES_COMPOSICION_SUELO = [f"suelo_pct_{codigo}" for codigo in CODIGOS_SUELO]
+
 VARIABLES_NUMERICAS = [
     "Anio", "temperatura_media_ciclo_c", "precipitacion_ciclo_mm",
-    "dias_clima_ciclo", "grupo_suelo_dominante_pct", "grupos_suelo_n",
+    "dias_clima_ciclo", "grupo_suelo_dominante_pct",
+    "textura_dominante_pct", "grupos_suelo_n", "area_mascara_ha",
+    *VARIABLES_COMPOSICION_SUELO,
     *VARIABLES_HISTORICAS,
 ]
 VARIABLES_CATEGORICAS = [
     "Nomestado", "Nomcicloproductivo", "Nommodalidad",
-    "grupo_suelo_dominante", "textura_dominante",
+    "grupo_suelo_dominante", "nombre_suelo_wrb", "textura_dominante",
+    "mascara", "suelo_fuente",
 ]
 COLUMNAS_BASE = [
     "cvegeo", "Anio", "Idcultivo", "Idciclo", "Idmodalidad",
@@ -165,12 +175,21 @@ def preparar_cultivo(
         grupo_suelo_dominante=("grupo_suelo_dominante", "first"),
         grupo_suelo_dominante_pct=("grupo_suelo_dominante_pct", "first"),
         grupos_suelo_n=("grupos_suelo_n", "first"),
+        nombre_suelo_wrb=("nombre_suelo_wrb", "first"),
         textura_dominante=("textura_dominante", "first"),
+        textura_dominante_pct=("textura_dominante_pct", "first"),
+        mascara=("mascara", "first"),
+        area_mascara_ha=("area_mascara_ha", "first"),
+        suelo_fuente=("suelo_fuente", "first"),
         rendimiento_hist_anios=("rendimiento_hist_anios", "first"),
         rendimiento_anio_anterior=("rendimiento_anio_anterior", "first"),
         rendimiento_hist_media=("rendimiento_hist_media", "first"),
         rendimiento_hist_desviacion=("rendimiento_hist_desviacion", "first"),
         rendimiento_hist_cv=("rendimiento_hist_cv", "first"),
+        **{
+            columna: (columna, "first")
+            for columna in VARIABLES_COMPOSICION_SUELO
+        },
     )
     datos[OBJETIVO] = datos["Volumenproduccion"] / datos["Cosechada"]
     # Alias legible para consumidores anteriores y tablas de resultados.

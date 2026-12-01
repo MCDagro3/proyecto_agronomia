@@ -1,9 +1,14 @@
 """Comandos de adquisición de datos del proyecto agronómico."""
 
+import geopandas as gpd
 from loguru import logger
 import typer
 
-from proyecto_agronomia.config import ANIOS
+from proyecto_agronomia.config import (
+    ANIOS,
+    INEGI_ZONAS_AGRICOLAS_PATH,
+    NASA_POWER_ANIO_FINAL,
+)
 from datasets.agricultura import (
     descargar_datos_agricolas,
     descargar_diccionario_agricola,
@@ -21,6 +26,8 @@ from datasets.inegi import (
     obtener_municipios_inegi,
 )
 from datasets.mapbiomas import descargar_mapbiomas
+from datasets.clima_nasa import descargar_clima_nasa_celdas_mensual
+from processing.zonas_agricolas_inegi import preparar_puntos_clima_nasa
 
 app = typer.Typer(help="Adquisición de datos del proyecto de agronomía.")
 
@@ -100,6 +107,32 @@ def edafologia():
     descargar_edafologia_inegi()
     descargar_diccionario_edafologia()
     logger.success("Descarga edafológica terminada.")
+
+
+@app.command("clima-zonas-inegi")
+def clima_zonas_inegi(
+    inicio: int = typer.Option(2002, help="Primer año climático."),
+    fin: int = typer.Option(NASA_POWER_ANIO_FINAL, help="Último año climático."),
+    pausa: float = typer.Option(3.0, help="Pausa entre solicitudes nuevas."),
+):
+    """Descarga clima mensual por celda para los puntos agrícolas INEGI."""
+    if not INEGI_ZONAS_AGRICOLAS_PATH.is_file():
+        raise typer.BadParameter(
+            "No existe el catálogo de zonas agrícolas; ejecuta primero "
+            "preparacion_zonas_agricolas_inegi.ipynb."
+        )
+    zonas = gpd.read_parquet(INEGI_ZONAS_AGRICOLAS_PATH)
+    puntos = preparar_puntos_clima_nasa(zonas)
+    mapeo, clima = descargar_clima_nasa_celdas_mensual(
+        puntos=puntos,
+        inicio=inicio,
+        fin=fin,
+        pausa=pausa,
+    )
+    logger.success(
+        f"Clima agrícola terminado: {len(mapeo):,} puntos, "
+        f"{mapeo['nasa_celda_id'].nunique():,} celdas y {len(clima):,} registros mensuales."
+    )
 
 
 if __name__ == "__main__":

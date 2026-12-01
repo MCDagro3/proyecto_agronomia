@@ -40,6 +40,16 @@ REFERENCES_DIR = PROJ_ROOT / "references"
 INEGI_RAW_DIR = RAW_DATA_DIR / "inegi"
 INEGI_INTERIM_DIR = INTERIM_DATA_DIR / "inegi"
 INEGI_USV_RAW_DIR = INEGI_RAW_DIR / "uso_suelo_vegetacion"
+INEGI_USV_INTERIM_DIR = INEGI_INTERIM_DIR / "uso_suelo_vegetacion"
+INEGI_ZONAS_AGRICOLAS_PATH = (
+    INEGI_USV_INTERIM_DIR / "zonas_agricolas_inegi.parquet"
+)
+INEGI_PUNTOS_CELDAS_NASA_PATH = (
+    INEGI_USV_INTERIM_DIR / "puntos_inegi_celdas_nasa.parquet"
+)
+INEGI_MUNICIPIOS_CELDAS_NASA_PATH = (
+    INEGI_USV_INTERIM_DIR / "municipios_celdas_nasa.parquet"
+)
 MAPBIOMAS_RAW_DIR = RAW_DATA_DIR / "mapbiomas"
 MAPBIOMAS_INTERIM_DIR = INTERIM_DATA_DIR / "mapbiomas"
 EDAFOLOGIA_RAW_DIR = RAW_DATA_DIR / "edafologia"
@@ -52,6 +62,11 @@ ANIO_INICIAL = 2003
 ANIO_FINAL = 2025
 
 ANIOS = list(range(ANIO_INICIAL, ANIO_FINAL + 1))
+
+# Muestreo espacial de las cartas de Uso del Suelo y Vegetación de INEGI.
+# EPSG:6372 es ITRF2008 / LCC México, con unidades métricas.
+INEGI_USV_CRS_METRICO = "EPSG:6372"
+INEGI_USV_DISTANCIA_MINIMA_M = 9_000
 
 # MapBiomas: la máscara agrícola del año t usa t-1, t y t+1, por eso se
 # descarga desde un año antes del periodo de estudio.
@@ -114,6 +129,10 @@ NASA_POWER_URL = "https://power.larc.nasa.gov/api/temporal/daily/point"
 # Directorios de almacenamiento
 NASA_POWER_RAW_DIR = RAW_DATA_DIR / "clima_nasa"
 NASA_POWER_PROCESSED_DIR = PROCESSED_DATA_DIR / "clima_nasa"
+NASA_POWER_ZONAS_INEGI_DIR = NASA_POWER_PROCESSED_DIR / "zonas_agricolas_inegi"
+NASA_POWER_CLIMA_MUNICIPAL_AGRICOLA_PATH = (
+    NASA_POWER_ZONAS_INEGI_DIR / "clima_municipal_agricola_mensual_2002_2025.parquet"
+)
 
 # Periodo climático completo del proyecto
 NASA_POWER_ANIO_INICIAL = ANIO_INICIAL

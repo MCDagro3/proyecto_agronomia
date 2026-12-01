@@ -1,4 +1,5 @@
 """Funciones de integración espacial y climática para el proyecto agronómico."""
+import geopandas as gpd
 import numpy as np
 import pandas as pd
 from sklearn.neighbors import BallTree
@@ -8,6 +9,124 @@ NOMBRES_MESES = {
     1: "ene", 2: "feb", 3: "mar", 4: "abr", 5: "may", 6: "jun",
     7: "jul", 8: "ago", 9: "sep", 10: "oct", 11: "nov", 12: "dic",
 }
+
+
+def asignar_celdas_agricolas_a_municipios(
+    puntos_agricolas: gpd.GeoDataFrame,
+    mapeo_celdas: pd.DataFrame,
+    municipios: gpd.GeoDataFrame,
+) -> pd.DataFrame:
+    """Relaciona municipios con las celdas NASA de sus zonas agrícolas.
+
+    Las celdas se deduplican dentro de cada municipio para evitar que una
+    celda reciba mayor peso por contener varios puntos o series históricas.
+    Los municipios sin puntos reciben la celda del punto agrícola más cercano.
+    """
+    for nombre, tabla, requeridas in (
+        ("puntos agrícolas", puntos_agricolas, {"punto_id", "geometry"}),
+        ("mapeo NASA", mapeo_celdas, {"punto_id", "nasa_celda_id"}),
+        ("municipios", municipios, {"cvegeo", "geometry"}),
+    ):
+        faltantes = requeridas - set(tabla.columns)
+        if faltantes:
+            raise KeyError(f"Faltan columnas en {nombre}: {sorted(faltantes)}")
+    if puntos_agricolas.crs is None or municipios.crs is None:
+        raise ValueError("Los puntos y municipios deben declarar su CRS.")
+    if puntos_agricolas["punto_id"].duplicated().any():
+        raise ValueError("Los puntos agrícolas contienen punto_id duplicados.")
+    if mapeo_celdas["punto_id"].duplicated().any():
+        raise ValueError("El mapeo NASA contiene punto_id duplicados.")
+
+    puntos = puntos_agricolas[["punto_id", "geometry"]].merge(
+        mapeo_celdas[["punto_id", "nasa_celda_id"]],
+        on="punto_id", how="inner", validate="one_to_one",
+    )
+    if len(puntos) != len(puntos_agricolas):
+        raise ValueError("No todos los puntos agrícolas tienen una celda NASA.")
+    puntos = gpd.GeoDataFrame(puntos, geometry="geometry", crs=puntos_agricolas.crs)
+
+    municipios_base = municipios[["cvegeo", "geometry"]].copy()
+    municipios_base["cvegeo"] = municipios_base["cvegeo"].astype("string").str.zfill(5)
+    if municipios_base["cvegeo"].duplicated().any():
+        raise ValueError("La capa municipal contiene cvegeo duplicados.")
+
+    dentro = gpd.sjoin(
+        puntos.to_crs(municipios_base.crs), municipios_base,
+        how="inner", predicate="within",
+    )[["cvegeo", "nasa_celda_id"]]
+    dentro["tipo_asignacion"] = "dentro"
+    dentro["distancia_asignacion_m"] = 0.0
+
+    faltantes = municipios_base.loc[
+        ~municipios_base["cvegeo"].isin(set(dentro["cvegeo"]))
+    ].copy()
+    apoyos = []
+    if not faltantes.empty:
+        crs_metrico = "EPSG:6372"
+        centros = faltantes.to_crs(crs_metrico)
+        centros["geometry"] = centros.geometry.representative_point()
+        cercanos = gpd.sjoin_nearest(
+            centros,
+            puntos.to_crs(crs_metrico)[["nasa_celda_id", "geometry"]],
+            how="left",
+            distance_col="distancia_asignacion_m",
+        )
+        cercanos = (
+            cercanos.sort_values(["cvegeo", "distancia_asignacion_m", "nasa_celda_id"])
+            .drop_duplicates("cvegeo")
+            [["cvegeo", "nasa_celda_id", "distancia_asignacion_m"]]
+        )
+        cercanos["tipo_asignacion"] = "punto_agricola_mas_cercano"
+        apoyos.append(cercanos)
+
+    resultado = pd.concat([dentro, *apoyos], ignore_index=True)
+    resultado = (
+        resultado.sort_values(["cvegeo", "nasa_celda_id", "distancia_asignacion_m"])
+        .drop_duplicates(["cvegeo", "nasa_celda_id"])
+        .reset_index(drop=True)
+    )
+    if set(resultado["cvegeo"]) != set(municipios_base["cvegeo"]):
+        raise AssertionError("No se asignó clima a todos los municipios.")
+    return resultado
+
+
+def agregar_clima_celdas_a_municipios(
+    clima_celdas: pd.DataFrame,
+    municipios_celdas: pd.DataFrame,
+) -> pd.DataFrame:
+    """Promedia celdas NASA agrícolas distintas para cada municipio y mes."""
+    requeridas_clima = {
+        "nasa_celda_id", "anio", "mes", "temperatura_media_mes_c",
+        "precipitacion_mes_mm", "dias_esperados", "dias_temperatura",
+        "dias_precipitacion",
+    }
+    faltantes = requeridas_clima - set(clima_celdas.columns)
+    if faltantes:
+        raise KeyError(f"Faltan columnas del clima por celda: {sorted(faltantes)}")
+    if clima_celdas.duplicated(["nasa_celda_id", "anio", "mes"]).any():
+        raise ValueError("El clima por celda contiene llaves duplicadas.")
+    faltantes = {"cvegeo", "nasa_celda_id"} - set(municipios_celdas.columns)
+    if faltantes:
+        raise KeyError(f"Faltan columnas del mapeo municipal: {sorted(faltantes)}")
+
+    mapeo = municipios_celdas[["cvegeo", "nasa_celda_id"]].drop_duplicates()
+    combinado = mapeo.merge(
+        clima_celdas, on="nasa_celda_id", how="left", validate="many_to_many"
+    )
+    if combinado[["anio", "mes"]].isna().any().any():
+        raise ValueError("Hay celdas municipales sin registros climáticos.")
+    resultado = combinado.groupby(
+        ["cvegeo", "anio", "mes"], as_index=False, observed=True
+    ).agg(
+        temperatura_media_mes_c=("temperatura_media_mes_c", "mean"),
+        precipitacion_mes_mm=("precipitacion_mes_mm", "mean"),
+        dias_esperados=("dias_esperados", "max"),
+        dias_temperatura=("dias_temperatura", "min"),
+        dias_precipitacion=("dias_precipitacion", "min"),
+        celdas_nasa_agricolas=("nasa_celda_id", "nunique"),
+    )
+    resultado["fuente"] = "NASA POWER · puntos agrícolas INEGI"
+    return resultado.sort_values(["cvegeo", "anio", "mes"]).reset_index(drop=True)
 
 
 def crear_clave_municipal(df):

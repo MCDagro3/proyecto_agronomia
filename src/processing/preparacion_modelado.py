@@ -38,14 +38,28 @@ COLUMNAS_HISTORICAS = [
     "rendimiento_hist_desviacion",
     "rendimiento_hist_cv",
 ]
+CODIGOS_SUELO = [
+    "AC", "AL", "AN", "AR", "AT", "CH", "CL", "CM", "DU", "FL",
+    "GL", "GY", "HS", "KS", "LP", "LV", "LX", "NT", "PH", "PL",
+    "PT", "RG", "SA", "SC", "SN", "ST", "TC", "UM", "VR",
+]
+COLUMNAS_COMPOSICION_SUELO = [
+    f"suelo_pct_{codigo}" for codigo in CODIGOS_SUELO
+]
 COLUMNAS_INTEGRACION = [
     "precipitacion_ciclo_mm",
     "temperatura_media_ciclo_c",
+    "dias_clima_ciclo",
     "grupo_suelo_dominante",
+    "grupo_suelo_dominante_pct",
     "nombre_suelo_wrb",
+    "textura_dominante",
+    "textura_dominante_pct",
+    "grupos_suelo_n",
     "mascara",
     "area_mascara_ha",
     "suelo_fuente",
+    *COLUMNAS_COMPOSICION_SUELO,
 ]
 COLUMNAS_REQUERIDAS = {
     *CLAVES_HISTORIA_MODELO,
@@ -90,6 +104,14 @@ def _convertir_numericas(datos: pd.DataFrame) -> pd.DataFrame:
         "Rendimiento",
         "Preciomediorural",
         "Valorproduccion",
+        "precipitacion_ciclo_mm",
+        "temperatura_media_ciclo_c",
+        "dias_clima_ciclo",
+        "grupo_suelo_dominante_pct",
+        "textura_dominante_pct",
+        "grupos_suelo_n",
+        "area_mascara_ha",
+        *COLUMNAS_COMPOSICION_SUELO,
     ]
     salida[columnas] = salida[columnas].apply(pd.to_numeric, errors="coerce")
     salida["cvegeo"] = salida["cvegeo"].astype("string").str.zfill(5)
@@ -145,8 +167,25 @@ def agregar_banderas_calidad(datos: pd.DataFrame) -> pd.DataFrame:
         | cosechada.eq(0)
         | rendimiento_calculado.sub(salida["Rendimiento"]).abs().le(tolerancia_rendimiento)
     )
+    salida["calidad_integracion"] = (
+        salida[[
+            "precipitacion_ciclo_mm", "temperatura_media_ciclo_c",
+            "dias_clima_ciclo", "grupo_suelo_dominante_pct",
+            "textura_dominante_pct", "grupos_suelo_n", "area_mascara_ha",
+            *COLUMNAS_COMPOSICION_SUELO,
+        ]].notna().all(axis=1)
+        & salida["dias_clima_ciclo"].gt(0)
+        & salida["area_mascara_ha"].ge(0)
+        & salida[[
+            "grupo_suelo_dominante", "nombre_suelo_wrb",
+            "textura_dominante", "mascara", "suelo_fuente",
+        ]].notna().all(axis=1)
+    )
     salida["registro_calidad_valida"] = salida[
-        ["calidad_superficie", "calidad_volumen", "calidad_valor"]
+        [
+            "calidad_superficie", "calidad_volumen", "calidad_valor",
+            "calidad_integracion",
+        ]
     ].all(axis=1)
     return salida
 
