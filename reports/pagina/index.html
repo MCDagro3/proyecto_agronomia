@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Una historia visual sobre la agricultura, el clima y el suelo de México entre 2003 y 2025.">
+  <meta name="theme-color" content="#123c32">
+  <title>El campo mexicano contado por sus datos</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#historia">Saltar a la historia</a>
+
+  <header class="topbar">
+    <a class="identity" href="#inicio" aria-label="Ir al inicio">
+      <span aria-hidden="true">MX</span>
+      <strong>El campo mexicano</strong>
+    </a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="navigation">
+      <span class="menu-icon" aria-hidden="true"></span>
+      <span class="menu-label">Menú</span>
+    </button>
+    <nav id="navigation" aria-label="Navegación principal">
+      <a href="#pregunta">La pregunta</a>
+      <a href="#recorrido">El recorrido</a>
+      <a href="#hallazgos">Lo que vimos</a>
+      <a href="#conclusion">Conclusión</a>
+    </nav>
+    <div class="progress" aria-hidden="true"><span></span></div>
+  </header>
+
+  <main id="historia">
+    <section class="hero" id="inicio">
+      <div class="hero-text reveal">
+        <p class="overline">Tres productos · una misma evidencia</p>
+        <h1>La tierra no cuenta <em>una sola historia</em></h1>
+        <p class="lead">
+          Durante 23 años, millones de hectáreas sembradas dejaron una huella:
+          qué se cultivó, dónde resistió, cuánto se perdió y cómo cambiaron la lluvia
+          y la temperatura. Reunimos esas señales para mirar el campo mexicano con otros ojos.
+        </p>
+        <a class="primary-link" href="#pregunta">Comenzar el recorrido</a>
+      </div>
+      <figure class="hero-image reveal" data-delay="120">
+        <img src="assets/images/zonas_agricolas_inegi.png" alt="Mapa de México con las zonas agrícolas históricas identificadas por INEGI">
+        <figcaption>El análisis comienza donde realmente ha existido actividad agrícola.</figcaption>
+      </figure>
+      <div class="hero-pattern" aria-hidden="true"></div>
+    </section>
+
+    <section class="numbers" aria-label="Alcance de la investigación">
+      <article><strong>23</strong><span>años observados</span></article>
+      <article><strong>825 mil</strong><span>registros reunidos</span></article>
+      <article><strong>2,452</strong><span>municipios productores</span></article>
+      <article><strong>385</strong><span>cultivos registrados</span></article>
+    </section>
+
+    <section class="opening section" id="pregunta">
+      <p class="chapter">La pregunta</p>
+      <blockquote class="reveal">
+        ¿Qué nos dicen el clima, el suelo y la historia de las cosechas sobre la manera
+        en que México produce sus alimentos?
+      </blockquote>
+      <div class="opening-text reveal">
+        <p>
+          No partimos de la idea de que existe un cultivo perfecto para cada lugar.
+          El campo también depende de la experiencia de quienes lo trabajan, del agua,
+          de los caminos, de los mercados y de decisiones tomadas durante generaciones.
+        </p>
+        <p>
+          Nuestra tarea fue más sencilla de explicar y más difícil de realizar:
+          <strong>poner en una misma conversación datos que nunca habían hablado con la misma voz.</strong>
+        </p>
+      </div>
+    </section>
+
+    <section class="sources section" aria-labelledby="sources-title">
+      <div class="section-heading reveal">
+        <p class="chapter">Las piezas</p>
+        <h2 id="sources-title">Para comprender una cosecha, miramos mucho más que la cosecha</h2>
+        <p>Cuatro fuentes públicas aportaron una parte distinta del paisaje.</p>
+      </div>
+      <div class="source-list">
+        <article class="source reveal">
+          <span class="source-mark harvest" aria-hidden="true">CO</span>
+          <div>
+            <h3>Las cosechas</h3>
+            <p>La Secretaría de Agricultura registra qué se sembró, qué se cosechó, cuánto se produjo y qué superficie se perdió en cada municipio.</p>
+            <small>Fuente: DGSIAP · Secretaría de Agricultura</small>
+          </div>
+        </article>
+        <article class="source reveal" data-delay="60">
+          <span class="source-mark weather" aria-hidden="true">CL</span>
+          <div>
+            <h3>El tiempo</h3>
+            <p>NASA POWER aporta la lluvia y la temperatura diaria. Nosotros las reunimos de acuerdo con los meses de cada ciclo agrícola.</p>
+            <small>Fuente: NASA POWER</small>
+          </div>
+        </article>
+        <article class="source reveal" data-delay="120">
+          <span class="source-mark earth" aria-hidden="true">SU</span>
+          <div>
+            <h3>La tierra</h3>
+            <p>Los mapas de suelos de INEGI permiten conocer los grupos y texturas que existen bajo las zonas donde se cultiva.</p>
+            <small>Fuente: Edafología Serie III · INEGI</small>
+          </div>
+        </article>
+        <article class="source reveal" data-delay="180">
+          <span class="source-mark map" aria-hidden="true">TE</span>
+          <div>
+            <h3>El territorio</h3>
+            <p>INEGI y MapBiomas ayudan a distinguir municipios, zonas agrícolas y cambios anuales en la cobertura del suelo.</p>
+            <small>Fuentes: INEGI · MapBiomas México</small>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="journey section dark" id="recorrido">
+      <div class="section-heading reveal">
+        <p class="chapter">El recorrido de los datos</p>
+        <h2>Del archivo disperso a una historia nacional</h2>
+        <p>El proceso fue diseñado para poder repetirse, revisarse y continuar después de una interrupción.</p>
+      </div>
+      <ol class="journey-steps">
+        <li class="reveal">
+          <span>Reunir</span>
+          <h3>Descargamos cada fuente desde su origen</h3>
+          <p>Los archivos originales se conservan. Si una descarga ya está completa, el proceso la reconoce y no empieza desde cero.</p>
+        </li>
+        <li class="reveal" data-delay="80">
+          <span>Ubicar</span>
+          <h3>Llevamos el clima hasta las zonas agrícolas</h3>
+          <p>En lugar de usar un punto genérico en cada municipio, observamos el clima sobre lugares donde existe evidencia histórica de agricultura.</p>
+        </li>
+        <li class="reveal" data-delay="160">
+          <span>Relacionar</span>
+          <h3>Unimos cosecha, ciclo, clima y suelo</h3>
+          <p>Cada registro agrícola recibe el clima de los meses que corresponden a su ciclo y una descripción del suelo bajo cobertura agrícola.</p>
+        </li>
+      </ol>
+      <figure class="coverage reveal">
+        <img loading="lazy" src="assets/images/cobertura_anual_dataset.png" alt="Gráfica de cobertura anual del conjunto integrado entre 2003 y 2025">
+        <figcaption>Una línea de tiempo común permite comparar los 23 años sin perder la procedencia de los datos.</figcaption>
+      </figure>
+    </section>
+
+    <section class="turn section" id="hallazgos">
+      <div class="turn-text reveal">
+        <p class="chapter">Lo que vimos</p>
+        <h2>El mapa agrícola cambia cuando cambia la estación</h2>
+        <p>
+          Un solo mapa anual puede ocultar una parte importante de la historia.
+          Otoño–Invierno, Primavera–Verano y los cultivos Perennes ocupan territorios
+          distintos y responden a calendarios diferentes.
+        </p>
+        <p class="plain-note">La diversidad no es ruido: es una característica central del campo mexicano.</p>
+      </div>
+      <figure class="turn-visual reveal" data-delay="100">
+        <img loading="lazy" src="assets/images/cultivos_ciclos_2003_2025.gif" alt="Animación de los cultivos predominantes por municipio y ciclo agrícola entre 2003 y 2025">
+        <figcaption>El cultivo predominante de cada municipio se observa por año y por ciclo productivo.</figcaption>
+      </figure>
+    </section>
+
+    <section class="production section soft">
+      <div class="section-heading reveal">
+        <p class="chapter">La producción</p>
+        <h2>Algunos territorios sostienen una parte enorme de la producción nacional</h2>
+        <p>
+          Jalisco y Veracruz encabezan la producción acumulada entre 2003 y 2025.
+          A escala municipal también aparecen corredores muy definidos en Sinaloa,
+          Oaxaca, Baja California y las regiones cañeras del Golfo.
+        </p>
+      </div>
+      <figure class="full-figure reveal">
+        <img loading="lazy" src="assets/images/produccion_estados_municipios_2003_2025.png" alt="Estados y municipios con mayor producción agrícola acumulada entre 2003 y 2025">
+        <figcaption>Para poder comparar, esta gráfica utiliza únicamente registros cuya producción está expresada en toneladas.</figcaption>
+      </figure>
+      <div class="context-cards reveal">
+        <article><strong>12.72%</strong><span>de la producción acumulada corresponde a Jalisco</span></article>
+        <article><strong>12.13%</strong><span>corresponde a Veracruz</span></article>
+        <p>Estas cifras hablan de volumen, no de rentabilidad, bienestar o eficiencia.</p>
+      </div>
+    </section>
+
+    <section class="tradition section">
+      <div class="tradition-copy reveal">
+        <p class="chapter">La memoria del territorio</p>
+        <h2>Hay cultivos que permanecen porque un territorio aprendió a producirlos</h2>
+        <p>
+          Llamamos especialización persistente a un cultivo presente durante al menos
+          15 años y con un peso importante en la superficie cosechada del municipio.
+          Esa permanencia puede reflejar clima y suelo, pero también conocimiento,
+          infraestructura, mercado y tradición.
+        </p>
+      </div>
+      <figure class="reveal" data-delay="100">
+        <img loading="lazy" src="assets/images/especializaciones_persistentes.png" alt="Municipios y cultivos con especializaciones agrícolas persistentes">
+        <figcaption>La permanencia es una señal para investigar y proteger, no una prueba automática de que todo funciona bien.</figcaption>
+      </figure>
+      <figure class="reveal">
+        <img loading="lazy" src="assets/images/cultivos_cambios_relativos_quinquenios.png" alt="Cultivos con mayores aumentos y reducciones de producción entre los quinquenios inicial y final">
+        <figcaption>Mientras algunas cadenas crecieron, otras redujeron notablemente su volumen entre 2003–2007 y 2021–2025.</figcaption>
+      </figure>
+    </section>
+
+    <section class="climate section dark">
+      <div class="section-heading reveal">
+        <p class="chapter">El ambiente</p>
+        <h2>México no tiene un solo clima agrícola ni un solo suelo</h2>
+        <p>
+          El altiplano, las costas y el trópico viven calendarios distintos. La lluvia
+          se concentra en verano y la temperatura cambia de manera marcada entre regiones.
+          Debajo, los suelos también forman un mosaico.
+        </p>
+      </div>
+      <div class="evidence-switch" role="tablist" aria-label="Elegir evidencia ambiental">
+        <button class="active" type="button" role="tab" aria-selected="true" data-view="temperature">Temperatura</button>
+        <button type="button" role="tab" aria-selected="false" data-view="rain">Lluvia</button>
+        <button type="button" role="tab" aria-selected="false" data-view="soil">Suelo</button>
+      </div>
+      <figure class="evidence reveal">
+        <img id="evidence-image" loading="lazy" src="assets/images/temperatura_mensual.png" alt="Distribución mensual de temperatura en municipios agrícolas">
+        <figcaption id="evidence-caption">La temperatura muestra la estacionalidad y la diversidad de ambientes agrícolas del país.</figcaption>
+      </figure>
+    </section>
+
+    <section class="loss section">
+      <div class="loss-head reveal">
+        <p class="chapter">Las pérdidas</p>
+        <h2>Cuando falta lluvia, el temporal carga con la mayor parte del riesgo</h2>
+        <p>
+          En el conjunto completo, la superficie siniestrada representa 6.27% de lo sembrado
+          en temporal y 1.59% en riego. En los ciclos con lluvia 20% menor que la historia del
+          municipio, la tasa del temporal sube a 15.10%.
+        </p>
+      </div>
+      <div class="loss-numbers reveal">
+        <article><span>Temporal en ciclos secos</span><strong>15.10%</strong></article>
+        <article><span>Temporal en ciclos normales</span><strong>4.72%</strong></article>
+        <article><span>Riego en ciclos secos</span><strong>2.70%</strong></article>
+      </div>
+      <figure class="loss-chart reveal">
+        <img loading="lazy" src="assets/images/siniestros_lluvia_modalidad.png" alt="Tasa de superficie siniestrada según la lluvia del ciclo y la modalidad de riego o temporal">
+        <figcaption>“Seco” significa que la lluvia del ciclo estuvo más de 20% por debajo del promedio histórico del mismo municipio y ciclo.</figcaption>
+      </figure>
+      <figure class="full-figure reveal">
+        <img loading="lazy" src="assets/images/municipios_siniestros.png" alt="Municipios con mayor superficie siniestrada acumulada y mayor tasa de siniestro">
+        <figcaption>Las hectáreas acumuladas muestran el tamaño de la pérdida; la tasa revela qué municipios pierden una mayor proporción de lo que siembran.</figcaption>
+      </figure>
+    </section>
+
+    <section class="meaning section soft">
+      <div class="section-heading reveal">
+        <p class="chapter">Lo que significa</p>
+        <h2>Producir mejor empieza por reconocer fortalezas y reducir pérdidas</h2>
+        <p>Los datos no señalan una solución única. Sí permiten ordenar las preguntas que vale la pena llevar al territorio.</p>
+      </div>
+      <div class="meaning-grid">
+        <article class="reveal">
+          <span aria-hidden="true">01</span>
+          <h3>Proteger lo que ya funciona</h3>
+          <p>Las especializaciones estables representan experiencia productiva acumulada. Antes de cambiar, hay que comprender por qué permanecen.</p>
+        </article>
+        <article class="reveal" data-delay="80">
+          <span aria-hidden="true">02</span>
+          <h3>Atender dónde más se pierde</h3>
+          <p>El temporal y los ciclos secos muestran una vulnerabilidad clara. Reducir esas pérdidas puede ser tan importante como aumentar el rendimiento.</p>
+        </article>
+        <article class="reveal" data-delay="160">
+          <span aria-hidden="true">03</span>
+          <h3>Comparar con cuidado</h3>
+          <p>Un cultivo solo debe compararse con el mismo cultivo, ciclo y forma de producción. El volumen por sí solo no explica eficiencia.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="conclusion section" id="conclusion">
+      <p class="chapter">La conclusión</p>
+      <h2 class="reveal">El mapa más valioso no dice qué sembrar. Muestra dónde debemos preguntar mejor.</h2>
+      <div class="conclusion-text reveal">
+        <p>
+          La historia de 2003 a 2025 muestra un campo diverso, especializado y profundamente
+          expuesto al clima. También muestra que las pérdidas no se reparten por igual y que
+          una parte importante del conocimiento vive en los territorios que han sostenido
+          un cultivo durante años.
+        </p>
+        <p>
+          Esta evidencia puede orientar conversaciones con productores, técnicos y autoridades.
+          Pero no reemplaza su experiencia: todavía faltan costos, disponibilidad real de agua,
+          infraestructura, prácticas de manejo y condiciones de mercado.
+        </p>
+      </div>
+      <blockquote class="closing-quote reveal">
+        Comprender el campo no es reducirlo a una cifra. Es aprender a leer juntas la cosecha,
+        la lluvia, la tierra y la memoria de quienes producen.
+      </blockquote>
+      <a class="primary-link dark-link" href="#inicio">Volver al inicio</a>
+    </section>
+  </main>
+
+  <footer>
+    <div>
+      <strong>Proyecto Agronomía</strong>
+      <span>Agricultura, clima y suelo de México · 2003–2025</span>
+    </div>
+    <p>Historia web · Tres productos, una misma evidencia</p>
+  </footer>
+
+  <dialog id="image-dialog" aria-labelledby="dialog-caption">
+    <button type="button" aria-label="Cerrar imagen">Cerrar</button>
+    <img alt="">
+    <p id="dialog-caption"></p>
+  </dialog>
+</body>
+</html>
