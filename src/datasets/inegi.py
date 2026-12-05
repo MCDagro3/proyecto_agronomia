@@ -329,3 +329,6 @@ def descargar_series_uso_suelo(
                 extraer_zip_inegi(ruta, destino_extraccion)
                 logger.success(f"Serie {serie}: extraída en {destino_extraccion}.")
     return rutas
+
+
+descargar_series_uso_suelo()

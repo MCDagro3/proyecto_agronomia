@@ -540,6 +540,10 @@ completar la integración, el análisis exploratorio y la evaluación de
 posibles problemas de fuga de información.
 
 
+# Analisis por cultivo.
+
+
+
 # Project Organization
 
 ```text
