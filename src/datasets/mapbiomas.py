@@ -17,7 +17,9 @@ del Suelo de México, licencia CC BY 4.0.
 from collections.abc import Iterable
 import json
 from pathlib import Path
+import shutil
 import time
+import zipfile
 
 from loguru import logger
 import requests
@@ -65,6 +67,53 @@ TERRITORIO_NACIONAL = "37-1-1"
 CLAVE_NACIONAL = "00"
 MAX_EXPORTACIONES_ACTIVAS = 3
 MAX_REINTENTOS_EXPORTACION = 2
+FIRMAS_TIFF = {b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+"}
+
+
+def es_raster_tiff(ruta: Path) -> bool:
+    """Comprueba la firma TIFF o BigTIFF sin depender de la extensión."""
+    ruta = Path(ruta)
+    if not ruta.is_file():
+        return False
+    with ruta.open("rb") as archivo:
+        return archivo.read(4) in FIRMAS_TIFF
+
+
+def normalizar_raster_mapbiomas(ruta: Path) -> Path:
+    """Convierte en sitio una descarga ZIP de MapBiomas a su GeoTIFF interno.
+
+    La API entrega actualmente un ZIP aunque la URL de exportación represente
+    un TIFF. Las versiones anteriores del descargador guardaban ese contenedor
+    con extensión ``.tif``; esta función también repara esos archivos.
+    """
+    ruta = Path(ruta)
+    if es_raster_tiff(ruta):
+        return ruta
+    if not zipfile.is_zipfile(ruta):
+        raise ValueError(f"MapBiomas no entregó un TIFF ni un ZIP válido: {ruta}")
+
+    temporal = ruta.with_suffix(ruta.suffix + ".extract")
+    try:
+        with zipfile.ZipFile(ruta) as comprimido:
+            candidatos = [
+                miembro
+                for miembro in comprimido.infolist()
+                if not miembro.is_dir()
+                and Path(miembro.filename).suffix.lower() in {".tif", ".tiff"}
+            ]
+            if len(candidatos) != 1:
+                raise ValueError(
+                    f"Se esperaba un GeoTIFF dentro de {ruta} y se encontraron "
+                    f"{len(candidatos)}."
+                )
+            with comprimido.open(candidatos[0]) as origen, temporal.open("wb") as destino:
+                shutil.copyfileobj(origen, destino, length=1 << 20)
+        if not es_raster_tiff(temporal):
+            raise ValueError(f"El archivo extraído no tiene firma TIFF: {ruta}")
+        temporal.replace(ruta)
+    finally:
+        temporal.unlink(missing_ok=True)
+    return ruta
 
 
 def _sesion() -> requests.Session:
@@ -196,6 +245,7 @@ def descargar_exportacion(
         with temporal.open("wb") as archivo:
             for bloque in respuesta.iter_content(chunk_size=1 << 20):
                 archivo.write(bloque)
+    normalizar_raster_mapbiomas(temporal)
     temporal.replace(destino)
     return destino
 
@@ -250,6 +300,11 @@ def descargar_mapbiomas(
         for anio in anios
         if not ruta_raster_mapbiomas(clave, anio, directorio).exists()
     ]
+    for clave in territorios:
+        for anio in anios:
+            ruta_existente = ruta_raster_mapbiomas(clave, anio, directorio)
+            if ruta_existente.exists():
+                normalizar_raster_mapbiomas(ruta_existente)
     logger.info(f"MapBiomas: {len(tareas)} archivos por descargar.")
     manifiesto = _leer_manifiesto(directorio)
     intentos: dict[tuple[str, int], int] = {}
@@ -316,6 +371,8 @@ def listar_rasters_mapbiomas(
         faltantes = [anio for anio, ruta in rutas.items() if not ruta.exists()]
         if faltantes:
             raise FileNotFoundError(f"Estado {carpeta.name}: faltan los años {faltantes}.")
+        for ruta in rutas.values():
+            normalizar_raster_mapbiomas(ruta)
         rasters[carpeta.name] = rutas
     if not rasters:
         raise FileNotFoundError(f"No hay rasters MapBiomas en {directorio}.")

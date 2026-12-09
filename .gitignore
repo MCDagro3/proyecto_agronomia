@@ -1,6 +1,8 @@
 # Data
 /data/
 /data_david/
+/proyecto_agronomia_data_*.zip
+/proyecto_agronomia_data_*.sha256.txt
 
 # Trained model binaries (metadata and metrics remain versionable)
 models/*
@@ -204,3 +206,7 @@ cython_debug/
 # Claude Code: configuración local
 .claude/settings.local.json
 CLAUDE.md
+# Reel: salidas renderizadas y narración local
+
+reports/reel/output/*.mp4
+reports/reel/audio/voz.*

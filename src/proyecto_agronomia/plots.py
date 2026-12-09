@@ -126,8 +126,10 @@ def crear_heatmap_participacion(
     if tabla.empty:
         raise ValueError("La tabla para el heatmap está vacía.")
     valores = tabla.apply(pd.to_numeric, errors="coerce")
+    matriz = valores.to_numpy(dtype=float, na_value=0.0)
+    matriz = np.nan_to_num(matriz, nan=0.0)
     fig, ax = plt.subplots(figsize=figsize)
-    imagen = ax.imshow(valores.fillna(0), aspect="auto", cmap="YlGnBu")
+    imagen = ax.imshow(matriz, aspect="auto", cmap="YlGnBu")
     ax.set_xticks(range(len(valores.columns)), valores.columns, rotation=55, ha="right")
     ax.set_yticks(range(len(valores.index)), valores.index)
     ax.set_title(titulo, fontsize=15)

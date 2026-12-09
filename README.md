@@ -20,7 +20,7 @@ para mantener separadas las etapas de los datos
 
 ---
 
-#Motivación 
+# Motivación 
 
 México, según el DGSIAP, es el décimo productor agrícola a nivel mundial. Sin embargo, resulta curioso como paises como paises como Indonesia, Pakistan y Nigeria, siendo más pequeños, producen mayor cantidad. Considerando que Nigeria produce $30\%$ más que México siendo $50\%$ más pequeño motiva investigar si México tiene posibilidad a aumentar.
 
@@ -128,9 +128,10 @@ agrícolas. Esto permite construir correctamente el ciclo Otoño–Invierno de
 
 ### Estrategia de descarga
 
-NASA POWER trabaja con una cuadrícula meteorológica. Los 2,478 puntos
-representativos municipales se agrupan por celda para evitar solicitudes
-repetidas sobre la misma información climática.
+NASA POWER trabaja con una cuadrícula meteorológica. El proyecto selecciona
+**26,054 puntos** dentro de zonas agrícolas históricas de INEGI y los agrupa
+en **634 celdas NASA POWER** para evitar solicitudes repetidas sobre la misma
+información climática.
 
 Los resultados diarios se conservan como JSON en:
 
@@ -213,25 +214,23 @@ Para relacionar los municipios agrícolas con la información climática
 se utilizan geometrías municipales obtenidas del
 **Instituto Nacional de Estadística y Geografía (INEGI)**.
 
-A partir de cada geometría municipal se calcula un punto representativo.
-Las geometrías se proyectan para calcular dicho punto y posteriormente
-las coordenadas se transforman nuevamente a **EPSG:4326**.
-
-Las coordenadas resultantes se almacenan en:
+A partir de estas geometrías se relacionan los puntos ubicados en zonas
+agrícolas con cada municipio. El catálogo municipal se almacena en:
 
 ```text
-data/interim/inegi/municipios_coordenadas_inegi.csv
+data/interim/inegi/municipios_mexico_inegi.geojson
 ```
 
 Se identificaron:
 
 - **2,478 municipios** en la información geográfica de INEGI;
 - **2,452 municipios** presentes en los datos agrícolas de 2003–2025;
-- **0 municipios agrícolas sin coordenadas** después de la integración.
+- **0 municipios agrícolas sin clima** después de la integración.
 
-La adquisición climática se realizó para los **2,478 municipios** disponibles
-en la capa nacional. La integración agrícola utiliza el subconjunto de claves
-municipales presente en los registros de producción.
+La integración climática cubre los **2,478 municipios** disponibles en la
+capa nacional: 2,106 contienen puntos agrícolas seleccionados y los 372
+restantes reciben la celda del punto agrícola más cercano. Cuando un municipio
+tiene varias celdas agrícolas, sus observaciones se agregan a escala municipal.
 
 ---
 
@@ -474,40 +473,168 @@ Validación municipio-año-mes
 La lógica reutilizable se encuentra en:
 
 ```text
-proyecto_agronomia/datasets/clima_nasa.py
+src/datasets/clima_nasa.py
 ```
 
 La integración posterior se ejecuta en:
 
 ```text
-notebooks/integracion_agricultura_clima.ipynb
+notebooks/integracion_datasets.ipynb
 ```
 
 ---
 
 # Reproducibilidad
 
-Como paso elemntal está en clonar el proyecto. 
+## Preparar el entorno
 
-```{bash}
-git clone https://github.com/MCDagro3/proyecto_agronomia
+Clona el repositorio y entra en su directorio:
+
+```bash
+git clone https://github.com/MCDagro3/proyecto_agronomia.git
+cd proyecto_agronomia
 ```
 
-Una vez clonado el proyecto. Para la replicación de nuestro necesitaremos
-
-* uv
-* Python. (Si no está instalado, uv se encargaŕa de instalarlo)
-
-
-Además de seguir los siguientes pasos. 
-
-## Instalar dependencias
-
-Dentro de la carpeta del proyecto vamos a construir el entorno virtual .venv.
+El proyecto utiliza **uv** para resolver las dependencias, mantener
+`uv.lock` y crear el entorno virtual `.venv`. Desde la raíz ejecuta:
 
 ```bash
 uv sync
 ```
+
+No es necesario activar manualmente `.venv` cuando los comandos se ejecutan
+con `uv run`. En VS Code se puede seleccionar `.venv` como kernel de Jupyter.
+
+## Ejecutar la ingesta
+
+La entrada principal es `src/agro/ingesta.py`. Sin argumentos muestra un menú
+para elegir entre el snapshot público o las fuentes oficiales:
+
+```bash
+uv run python src/agro/ingesta.py
+```
+
+Los orígenes disponibles son:
+
+1. **Google Drive:** descarga y restaura un snapshot reproducible de `data/`.
+   Es la alternativa recomendada para reproducir la entrega sin esperar las
+   descargas oficiales completas.
+2. **Fuentes oficiales:** obtiene los datos de DGSIAP, INEGI, MapBiomas y
+   NASA POWER. Puede tardar varias horas.
+
+Para seleccionar el origen sin utilizar el menú:
+
+```bash
+uv run python src/agro/ingesta.py --origen drive
+uv run python src/agro/ingesta.py --origen fuentes
+uv run python src/agro/ingesta.py --origen auto
+```
+
+`auto` intenta primero Drive y, si no está disponible, continúa con las
+fuentes oficiales. La ingesta es reanudable: reutiliza productos completos y
+omite descargas que ya existen.
+
+El snapshot se acepta solamente si:
+
+- coincide con el tamaño y SHA-256 publicados en la configuración;
+- contiene los 23 CSV agrícolas de 2003–2025;
+- contiene los 24 rasters MapBiomas de 2002–2025;
+- contiene las geometrías municipales y los puntos agrícolas INEGI;
+- contiene el mapeo entre puntos agrícolas y celdas NASA POWER;
+- contiene el clima mensual de 2002–2025.
+
+Los archivos MapBiomas entregados por su API se normalizan automáticamente:
+si la respuesta es un ZIP, la ingesta extrae y valida el GeoTIFF interno.
+
+Una restauración correcta termina con un mensaje semejante a:
+
+```text
+Snapshot restaurado correctamente en: <repositorio>/data
+```
+
+Validación rápida de los productos principales en PowerShell:
+
+```powershell
+Test-Path .\data\interim\inegi\municipios_mexico_inegi.geojson
+(Get-ChildItem .\data\raw\agricultura -Filter "agricola_*.csv").Count
+(Get-ChildItem .\data\raw\mapbiomas\00 -Filter "*.tif").Count
+```
+
+Los resultados esperados son `True`, `23` y `24`, respectivamente.
+
+## Orden de ejecución de las notebooks
+
+Después de completar la ingesta, abre Jupyter con:
+
+```bash
+uv run jupyter lab
+```
+
+Ejecuta las notebooks principales en este orden:
+
+1. **`integracion_datasets.ipynb`**: integra agricultura, clima y suelo; crea
+   los datasets finales y el historial de rendimiento sin fuga temporal.
+2. **`calidad_datos.ipynb`**: audita integridad, cobertura, valores faltantes
+   y reglas de negocio del dataset histórico.
+3. **`eda_inicial.ipynb`**: explora clima, suelo, producción y condiciones
+   preferidas por cultivo.
+4. **`analisis_exploratorio.ipynb`**: genera las tablas, mapas, animaciones y
+   figuras principales del análisis.
+5. **`preparacion_modelado.ipynb`**: crea
+   `data/processed/agricultura_modelado_2003_2025.csv`.
+6. **`entrenamiento_cultivos_principales.ipynb`**: entrena y guarda los
+   modelos de rendimiento en `models/rendimiento/`.
+7. **`redistribucion_cultivos.ipynb`**: construye los escenarios de
+   intercambio y redistribución entre cultivos modelados.
+8. **`respuestas_preguntas_investigacion.ipynb`**: reúne los resultados del
+   EDA y de los escenarios para responder las preguntas del proyecto.
+
+El flujo resumido es:
+
+```text
+ingesta.py
+    ↓
+integracion_datasets
+    ↓
+calidad_datos
+    ↓
+eda_inicial → analisis_exploratorio
+    ↓
+preparacion_modelado
+    ↓
+entrenamiento_cultivos_principales
+    ↓
+redistribucion_cultivos
+    ↓
+respuestas_preguntas_investigacion
+```
+
+En `integracion_datasets.ipynb` pueden mantenerse estas banderas en `False`:
+
+```python
+RECALCULAR_EDAFOLOGIA_MUNICIPAL = False
+RECALCULAR_EDAFOLOGIA_MASCARA = False
+```
+
+Si las cachés no existen, la notebook las genera; si existen y son vigentes,
+las reutiliza.
+
+### Notebooks opcionales de adquisición y auditoría
+
+Al usar el snapshot de Drive no es necesario ejecutar las notebooks de
+descarga. Se conservan para reproducir o auditar cada fuente por separado:
+
+- `descarga_agricola.ipynb`;
+- `descargar_inegi.ipynb`;
+- `descarga_edafologia.ipynb`;
+- `descarga_mapbiomas.ipynb`;
+- `preparacion_zonas_agricolas_inegi.ipynb`;
+- `descarga_clima_nasa.ipynb`.
+
+`preparacion_zonas_agricolas_inegi.ipynb` es la notebook canónica para
+reconstruir y visualizar la selección espacial de puntos. `agrocorrect.ipynb`
+se conserva como auditoría del método histórico rescatado y del vínculo entre
+los 26,054 puntos agrícolas y las celdas NASA POWER.
 
 
 # Objetivo de modelado
@@ -540,73 +667,35 @@ completar la integración, el análisis exploratorio y la evaluación de
 posibles problemas de fuga de información.
 
 
-# Analisis por cultivo.
-
-
-
 # Project Organization
 
 ```text
-├── LICENSE                 <- Open-source license
-├── Makefile                <- Commands for reproducible project workflows
-├── README.md               <- Project documentation
-├── requirements.txt        <- Python dependencies
-├── pyproject.toml          <- Package and tool configuration
+├── README.md               <- Documentación y guía reproducible
+├── pyproject.toml          <- Dependencias y configuración del proyecto
+├── uv.lock                 <- Versiones exactas resueltas por uv
 │
 ├── data/
-│   ├── external/           <- Data from third-party sources
-│   ├── interim/            <- Intermediate transformed data
-│   │   ├── agricultura_historica.csv
-│   │   └── inegi/
-│   │       ├── municipios_mexico_inegi.geojson
-│   │       ├── estados_mexico_inegi.geojson
-│   │       └── municipios_coordenadas_inegi.csv
-│   │
-│   ├── processed/          <- Canonical datasets for analysis/modeling
-│   │   ├── agricultura_features.csv
+│   ├── raw/                <- Descargas originales
+│   ├── interim/            <- Productos espaciales intermedios
+│   └── processed/          <- Datasets analíticos y de modelado
 │   │   ├── agricultura_clima_2003_2025.csv
-│   │   └── clima_nasa/
-│   │       └── zonas_agricolas_inegi/clima_celdas_mensual_2002_2025.parquet
-│   │
-│   └── raw/                <- Original immutable data
-│       ├── agricultura/
-│       │   ├── agricola_2003.csv
-│       │   ├── ...
-│       │   └── agricola_2025.csv
-│       │
-│       ├── clima/
-│       └── clima_nasa/
-│           ├── nasa_celda_*.json
-│           └── nasa_?????_2023_2025.json
+│   │   ├── agricultura_clima_edafologia_historial_2003_2025.csv
+│   │   └── agricultura_modelado_2003_2025.csv
 │
-├── docs/
+├── docs/                   <- Preguntas y documentación metodológica
+├── models/                 <- Modelos entrenados y metadatos
 │
-├── models/                 <- Trained models and predictions
+├── notebooks/              <- Descarga, integración, EDA y modelado
+├── references/             <- Diccionarios y referencias de las fuentes
+├── reports/                <- Figuras, narrativa web y productos finales
 │
-├── notebooks/              <- Reproducible Jupyter notebooks
-│   ├── descarga_agricola.ipynb
-│   ├── descarga_clima_nasa.ipynb
-│   ├── integracion_agricultura_clima.ipynb
-│   └── analisis_exploratorio.ipynb
-│
-├── references/             <- Data dictionaries and supporting material
-│
-├── reports/
-│   └── figures/            <- Generated figures
-│
-├── tests/
-│
-└── src/                     <- Reusable Python source code
-    ├── agro/                <- Auto Project Scripts
-    ├── proyecto_agronomia/  <- Configuration Project
-    ├── datasets/            <- Data acquisition
-    │   └── clima_nasa.py    <- NASA POWER download and aggregation
-    |   processing/          <- Data processing
-    │   modeling/            <- Crops Distribution Model
-        ├── __init__.py
-        ├── train.py         <- Model training
-        └── predict.py       <- Model inference
-```    
+└── src/
+    ├── agro/                <- Punto de entrada de la ingesta
+    ├── datasets/            <- Adquisición programática de las fuentes
+    ├── processing/          <- Integración y creación de características
+    ├── modeling/            <- Entrenamiento y redistribución
+    └── proyecto_agronomia/  <- Configuración, utilidades y visualizaciones
+```
 
 
 

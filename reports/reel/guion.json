@@ -1,0 +1,107 @@
+{
+  "titulo": "El campo mexicano contado por sus datos",
+  "formato": {
+    "ancho": 1080,
+    "alto": 1920,
+    "fps": 30,
+    "duracion_objetivo_segundos": 36
+  },
+  "escenas": [
+    {
+      "id": "gancho",
+      "duracion": 4,
+      "tipo": "gif",
+      "asset": "assets/pixel_art/gancho_campo_pixel.gif",
+      "ajuste": "cover",
+      "pixel_art": true,
+      "titulo": "¿SEMBRAR MÁS?",
+      "subtitulo": "No necesariamente.",
+      "narracion": "",
+      "acento": "#EEBC52"
+    },
+    {
+      "id": "escala",
+      "duracion": 4,
+      "tipo": "gif",
+      "asset": "assets/pixel_art/escala_mexico_pixel.gif",
+      "ajuste": "cover",
+      "pixel_art": true,
+      "titulo": "23 AÑOS. TODO MÉXICO.",
+      "subtitulo": "825 mil registros · 385 cultivos · 2,452 municipios",
+      "narracion": "",
+      "acento": "#DC704F"
+    },
+    {
+      "id": "fuentes",
+      "duracion": 4,
+      "tipo": "gif",
+      "asset": "assets/pixel_art/fuentes_datos_pixel.gif",
+      "ajuste": "cover",
+      "pixel_art": true,
+      "titulo": "COSECHA. CLIMA. SUELO.",
+      "subtitulo": "Agricultura · NASA · INEGI · MapBiomas",
+      "narracion": "",
+      "acento": "#71A6BC"
+    },
+    {
+      "id": "ciclos",
+      "duracion": 5,
+      "tipo": "gif",
+      "asset": "assets/pixel_art/ciclos_agricolas_pixel.gif",
+      "ajuste": "cover",
+      "pixel_art": true,
+      "titulo": "EL CAMPO CAMBIA DE RITMO",
+      "subtitulo": "Cada ciclo dibuja otro México.",
+      "narracion": "",
+      "acento": "#EEBC52"
+    },
+    {
+      "id": "produccion",
+      "duracion": 4,
+      "tipo": "gif",
+      "asset": "assets/pixel_art/concentracion_produccion_pixel.gif",
+      "ajuste": "cover",
+      "pixel_art": true,
+      "titulo": "CASI 1 DE CADA 4",
+      "subtitulo": "Jalisco + Veracruz, del volumen observado.",
+      "narracion": "",
+      "acento": "#6F9E50"
+    },
+    {
+      "id": "persistencia",
+      "duracion": 4,
+      "tipo": "gif",
+      "asset": "assets/pixel_art/crecimiento_cultivo_pixel.gif",
+      "ajuste": "cover",
+      "pixel_art": true,
+      "titulo": "LA EXPERIENCIA DEJA HUELLA",
+      "subtitulo": "Cultivos que permanecen durante décadas.",
+      "narracion": "",
+      "acento": "#EEBC52"
+    },
+    {
+      "id": "perdidas",
+      "duracion": 5,
+      "tipo": "gif",
+      "asset": "assets/pixel_art/sequia_cultivo_pixel.gif",
+      "ajuste": "cover",
+      "pixel_art": true,
+      "titulo": "MÁS DEL 15% PERDIDO",
+      "subtitulo": "En ciclos secos y cultivos de temporal.",
+      "narracion": "",
+      "acento": "#DC704F"
+    },
+    {
+      "id": "cierre",
+      "duracion": 6,
+      "tipo": "gif",
+      "asset": "assets/pixel_art/visita_web_pixel.gif",
+      "ajuste": "cover",
+      "pixel_art": true,
+      "titulo": "EXPLORA EL CAMPO MEXICANO",
+      "subtitulo": "La historia completa te espera.\n\nmcdagro3.github.io/proyecto_agronomia/",
+      "narracion": "",
+      "acento": "#EEBC52"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -19,6 +20,19 @@ RAW_DATA_DIR = DATA_DIR / "raw"
 INTERIM_DATA_DIR = DATA_DIR / "interim"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 EXTERNAL_DATA_DIR = DATA_DIR / "external"
+
+# Snapshot público opcional para acelerar una ingesta reproducible. Las
+# variables de entorno permiten sustituirlo sin modificar el repositorio.
+DATA_SNAPSHOT_URL = os.getenv(
+    "AGRO_DATA_SNAPSHOT_URL",
+    "https://drive.google.com/file/d/1OJTEZYFjyVsmy5nXs5y5CFJs77vvmTch/"
+    "view?usp=sharing",
+)
+DATA_SNAPSHOT_SHA256 = os.getenv(
+    "AGRO_DATA_SNAPSHOT_SHA256",
+    "1A1CE77EB7989A18E6039ED562BD758380CB4E8F02EF8AFB844D4C885F0DB73B",
+)
+DATA_SNAPSHOT_BYTES = 16_227_759_956
 
 MODELS_DIR = PROJ_ROOT / "models"
 
