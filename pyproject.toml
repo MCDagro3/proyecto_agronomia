@@ -59,7 +59,11 @@ line-length = 99
 src = ["src/proyecto_agronomia",
 "src/datasets",
 "src/modeling",
-"src/proyecto_agronomia",]
+"projagro/config",
+"projagro/datasources",
+"projagro/eda",
+"projagro/preprocess",
+"projagro/visuals"]
 
 include = ["pyproject.toml", "proyecto_agronomia/**/*.py"]
 
